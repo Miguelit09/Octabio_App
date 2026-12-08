@@ -17,20 +17,20 @@ import {
 } from "./pages/auth";
 import {
   renderAdminCategories,
-  renderAdminContent,
-  renderAdminCourseForm,
-  renderAdminCourses,
   renderAdminDashboard,
+  renderAdminProgramForm,
+  renderAdminPrograms,
   renderAdminReports,
+  renderAdminStructure,
   renderAdminUserForm,
   renderAdminUsers,
 } from "./pages/admin";
 import {
   renderCatalog,
   renderClassroom,
-  renderContentViewer,
-  renderCourseDetail,
+  renderProgramDetail,
   renderProgress,
+  renderStepViewer,
   renderStudentHome,
 } from "./pages/student";
 import {
@@ -90,17 +90,17 @@ route("/app/catalogo", (m) => {
   if (!requireAuth(["estudiante"])) return;
   renderCatalog(app, m.query);
 });
-route("/app/curso/:id", (m) => {
+route("/app/programa/:id", (m) => {
   if (!requireAuth(["estudiante"])) return;
-  renderCourseDetail(app, m.params.id);
+  renderProgramDetail(app, m.params.id);
 });
 route("/app/aula/:id", (m) => {
   if (!requireAuth(["estudiante"])) return;
   renderClassroom(app, m.params.id);
 });
-route("/app/contenido/:courseId/:contentId", (m) => {
+route("/app/paso/:programId/:stepId", (m) => {
   if (!requireAuth(["estudiante"])) return;
-  renderContentViewer(app, m.params.courseId, m.params.contentId);
+  renderStepViewer(app, m.params.programId, m.params.stepId);
 });
 route("/app/progreso", () => {
   if (!requireAuth(["estudiante"])) return;
@@ -128,21 +128,21 @@ route("/admin", () => {
   if (!requireAuth(["admin"])) return;
   render(renderAdminDashboard);
 });
-route("/admin/cursos", () => {
+route("/admin/programas", () => {
   if (!requireAuth(["admin"])) return;
-  render(renderAdminCourses);
+  render(renderAdminPrograms);
 });
-route("/admin/cursos/nuevo", () => {
+route("/admin/programas/nuevo", () => {
   if (!requireAuth(["admin"])) return;
-  renderAdminCourseForm(app);
+  renderAdminProgramForm(app);
 });
-route("/admin/cursos/:id", (m) => {
+route("/admin/programas/:id", (m) => {
   if (!requireAuth(["admin"])) return;
-  renderAdminCourseForm(app, m.params.id);
+  renderAdminProgramForm(app, m.params.id);
 });
-route("/admin/contenido/:courseId", (m) => {
+route("/admin/estructura/:programId", (m) => {
   if (!requireAuth(["admin"])) return;
-  renderAdminContent(app, m.params.courseId);
+  renderAdminStructure(app, m.params.programId);
 });
 route("/admin/usuarios", () => {
   if (!requireAuth(["admin"])) return;

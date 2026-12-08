@@ -4,10 +4,10 @@ import { checkboxField, field, selectField } from "../../components/forms";
 import { shell, topBar } from "../../components/shell";
 import { showToast } from "../../components/toast";
 import { emptyState, pageTitle } from "../../components/ui";
-import { clear, contentTypeLabel, el } from "../../lib/dom";
+import { clear, el, stepTypeLabel } from "../../lib/dom";
 import { navigate } from "../../router";
 import { store } from "../../state/store";
-import type { ContentType, Role } from "../../state/types";
+import type { ProgramLevel, Role } from "../../state/types";
 
 function requireAdmin() {
   const session = store.getSession();
@@ -26,7 +26,7 @@ export function renderAdminDashboard(root: HTMLElement): void {
   const { data } = store.getState();
 
   const stats = [
-    { label: "Cursos", value: String(data.courses.length) },
+    { label: "Programas", value: String(data.programs.length) },
     { label: "Usuarios", value: String(data.users.length) },
     { label: "Categorías", value: String(data.categories.length) },
     { label: "Inscripciones", value: String(data.enrollments.length) },
@@ -46,8 +46,8 @@ export function renderAdminDashboard(root: HTMLElement): void {
   const links = el("div", { className: "mt-6 flex flex-col gap-3" }, [
     button({
       variant: "secondary",
-      label: "Gestionar cursos",
-      onClick: () => navigate("#/admin/cursos"),
+      label: "Gestionar programas",
+      onClick: () => navigate("#/admin/programas"),
     }),
     button({
       variant: "secondary",
@@ -75,50 +75,49 @@ export function renderAdminDashboard(root: HTMLElement): void {
   );
 }
 
-export function renderAdminCourses(root: HTMLElement): void {
+export function renderAdminPrograms(root: HTMLElement): void {
   clear(root);
   if (!requireAdmin()) return;
-  const courses = store.getState().data.courses;
+  const programs = store.getState().data.programs;
 
   const create = button({
     variant: "primary",
-    label: "Crear curso",
+    label: "Crear programa",
     className: "mb-4",
-    onClick: () => navigate("#/admin/cursos/nuevo"),
+    onClick: () => navigate("#/admin/programas/nuevo"),
   });
 
-  const children: HTMLElement[] = [pageTitle("Lista de cursos"), create];
+  const children: HTMLElement[] = [pageTitle("Lista de programas"), create];
 
-  if (courses.length === 0) {
+  if (programs.length === 0) {
     children.push(
       emptyState({
-        title: "No hay cursos",
-        body: "Crea el primer curso para poblar el catálogo.",
-        actionLabel: "Crear curso",
-        onAction: () => navigate("#/admin/cursos/nuevo"),
+        title: "No hay programas",
+        body: "Crea el primer programa para poblar el catálogo.",
+        actionLabel: "Crear programa",
+        onAction: () => navigate("#/admin/programas/nuevo"),
       }),
     );
   } else {
     const list = el("div", { className: "flex flex-col gap-3" });
-    for (const c of courses) {
-      const cat = store.getState().data.categories.find((x) => x.id === c.categoryId);
+    for (const p of programs) {
       list.append(
         listRow({
-          title: c.title,
-          subtitle: `${cat?.name ?? "STEAM"} · ${c.active ? "Activo" : "Inactivo"}`,
+          title: p.title,
+          subtitle: `${p.level} · ${p.focus} · ${p.active ? "Activo" : "Inactivo"}`,
           actions: [
-            actionChip({ label: "Editar", onClick: () => navigate(`#/admin/cursos/${c.id}`) }),
+            actionChip({ label: "Editar", onClick: () => navigate(`#/admin/programas/${p.id}`) }),
             actionChip({
-              label: "Contenido",
-              onClick: () => navigate(`#/admin/contenido/${c.id}`),
+              label: "Estructura",
+              onClick: () => navigate(`#/admin/estructura/${p.id}`),
             }),
             actionChip({
               label: "Eliminar",
               danger: true,
               onClick: () => {
-                store.deleteCourse(c.id);
-                showToast("Curso eliminado.", "success");
-                renderAdminCourses(root);
+                store.deleteProgram(p.id);
+                showToast("Programa eliminado.", "success");
+                renderAdminPrograms(root);
               },
             }),
           ],
@@ -128,15 +127,15 @@ export function renderAdminCourses(root: HTMLElement): void {
     children.push(list);
   }
 
-  root.append(shell({ role: "admin", activeHref: "#/admin/cursos", children }));
+  root.append(shell({ role: "admin", activeHref: "#/admin/programas", children }));
 }
 
-export function renderAdminCourseForm(root: HTMLElement, courseId?: string): void {
+export function renderAdminProgramForm(root: HTMLElement, programId?: string): void {
   clear(root);
   if (!requireAdmin()) return;
 
   const { data } = store.getState();
-  const existing = courseId ? data.courses.find((c) => c.id === courseId) : undefined;
+  const existing = programId ? data.programs.find((p) => p.id === programId) : undefined;
   const teachers = data.users.filter((u) => u.role === "docente" && u.active);
 
   const form = el("form", { className: "flex flex-col gap-4" });
@@ -153,10 +152,18 @@ export function renderAdminCourseForm(root: HTMLElement, courseId?: string): voi
       value: existing?.coverLabel ?? "",
     }),
     selectField({
-      id: "categoryId",
-      label: "Categoría",
-      value: existing?.categoryId,
-      options: data.categories.map((c) => ({ value: c.id, label: c.name })),
+      id: "level",
+      label: "Nivel",
+      value: existing?.level ?? "secundaria",
+      options: [
+        { value: "primaria", label: "Primaria" },
+        { value: "secundaria", label: "Secundaria" },
+      ],
+    }),
+    field({
+      id: "focus",
+      label: "Enfoque",
+      value: existing?.focus ?? "",
     }),
     selectField({
       id: "teacherId",
@@ -166,13 +173,13 @@ export function renderAdminCourseForm(root: HTMLElement, courseId?: string): voi
     }),
     checkboxField({
       id: "active",
-      label: "Curso activo en catálogo",
+      label: "Programa activo en catálogo",
       checked: existing?.active !== false,
     }),
     button({
       variant: "primary",
       type: "submit",
-      label: existing ? "Guardar cambios" : "Crear curso",
+      label: existing ? "Guardar cambios" : "Crear programa",
     }),
   );
 
@@ -181,117 +188,94 @@ export function renderAdminCourseForm(root: HTMLElement, courseId?: string): voi
     const title = (form.querySelector("#title") as HTMLInputElement).value.trim();
     const description = (form.querySelector("#description") as HTMLInputElement).value.trim();
     const coverLabel = (form.querySelector("#coverLabel") as HTMLInputElement).value.trim();
-    const categoryId = (form.querySelector("#categoryId") as HTMLSelectElement).value;
+    const level = (form.querySelector("#level") as HTMLSelectElement).value as ProgramLevel;
+    const focus = (form.querySelector("#focus") as HTMLInputElement).value.trim();
     const teacherId = (form.querySelector("#teacherId") as HTMLSelectElement).value;
-    if (!title || !description) {
-      showToast("Título y descripción son obligatorios.", "error");
+    if (!title || !description || !focus) {
+      showToast("Título, descripción y enfoque son obligatorios.", "error");
       return;
     }
-    store.saveCourse({
+    store.saveProgram({
       id: existing?.id,
       title,
       description,
       coverLabel: coverLabel || title.slice(0, 12),
-      categoryId,
+      level,
+      focus,
       teacherId: teacherId || teachers[0]?.id || "u-doc",
       active: (form.querySelector("#active") as HTMLInputElement).checked,
     });
-    showToast(existing ? "Curso actualizado." : "Curso creado.", "success");
-    navigate("#/admin/cursos");
+    showToast(existing ? "Programa actualizado." : "Programa creado.", "success");
+    navigate("#/admin/programas");
   });
 
   root.append(
     shell({
       role: "admin",
-      activeHref: "#/admin/cursos",
+      activeHref: "#/admin/programas",
       top: topBar({
-        title: existing ? "Editar curso" : "Crear curso",
-        backHref: "#/admin/cursos",
+        title: existing ? "Editar programa" : "Crear programa",
+        backHref: "#/admin/programas",
       }),
       children: [form],
     }),
   );
 }
 
-export function renderAdminContent(root: HTMLElement, courseId: string): void {
+export function renderAdminStructure(root: HTMLElement, programId: string): void {
   clear(root);
   if (!requireAdmin()) return;
 
-  const course = store.getState().data.courses.find((c) => c.id === courseId);
-  if (!course) {
-    navigate("#/admin/cursos");
+  const { data } = store.getState();
+  const program = data.programs.find((p) => p.id === programId);
+  if (!program) {
+    navigate("#/admin/programas");
     return;
   }
 
-  const contents = store
-    .getState()
-    .data.contents.filter((c) => c.courseId === courseId)
-    .sort((a, b) => a.order - b.order);
+  const outline = store.programOutline(programId);
+  const blocks: HTMLElement[] = [];
+  for (const { mission, microLessons } of outline) {
+    const microBlocks = microLessons.map(({ microLesson, steps }) =>
+      el("div", { className: "mt-3 rounded-lg border border-card-border p-3" }, [
+        el("p", { className: "font-semibold text-navy" }, [microLesson.title]),
+        el("p", { className: "text-sm text-on-surface-variant" }, [
+          microLesson.durationLabel ?? "Micro-lección",
+        ]),
+        el(
+          "ul",
+          { className: "mt-2 flex flex-col gap-1" },
+          steps.map((s) =>
+            el("li", { className: "text-sm text-on-surface-variant" }, [
+              `${s.order}. ${s.title} · ${stepTypeLabel(s.type)}${s.optional ? " (opcional)" : ""}`,
+            ]),
+          ),
+        ),
+      ]),
+    );
 
-  const typeOptions = (["video", "pdf", "image", "richtext", "steam"] as ContentType[]).map(
-    (t) => ({ value: t, label: contentTypeLabel(t) }),
-  );
-
-  const form = el("form", { className: "card-surface mb-4 flex flex-col gap-3" });
-  form.append(
-    el("p", { className: "font-bold text-navy" }, ["Agregar contenido"]),
-    field({ id: "title", label: "Título" }),
-    field({ id: "description", label: "Descripción" }),
-    selectField({ id: "type", label: "Tipo", options: typeOptions }),
-    button({ variant: "primary", type: "submit", label: "Agregar" }),
-  );
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const title = (form.querySelector("#title") as HTMLInputElement).value.trim();
-    const description = (form.querySelector("#description") as HTMLInputElement).value.trim();
-    const type = (form.querySelector("#type") as HTMLSelectElement).value as ContentType;
-    if (!title) {
-      showToast("El título es obligatorio.", "error");
-      return;
-    }
-    store.addContent({
-      courseId,
-      title,
-      description: description || "Sin descripción",
-      type,
-    });
-    showToast("Contenido agregado.", "success");
-    renderAdminContent(root, courseId);
-  });
-
-  const list = el("div", { className: "flex flex-col gap-3" });
-  for (const item of contents) {
-    list.append(
-      listRow({
-        eyebrow: contentTypeLabel(item.type),
-        title: item.title,
-        trailing: actionChip({
-          label: "Quitar",
-          danger: true,
-          onClick: () => {
-            store.removeContent(item.id);
-            showToast("Contenido eliminado.", "info");
-            renderAdminContent(root, courseId);
-          },
-        }),
-      }),
+    blocks.push(
+      el("div", { className: "card-white" }, [
+        el("h3", { className: "font-bold text-navy" }, [mission.title]),
+        el("p", { className: "mt-1 text-sm text-on-surface-variant" }, [mission.description]),
+        ...microBlocks,
+      ]),
     );
   }
 
   root.append(
     shell({
       role: "admin",
-      activeHref: "#/admin/cursos",
-      top: topBar({ title: "Contenido del curso", backHref: "#/admin/cursos" }),
+      activeHref: "#/admin/programas",
+      top: topBar({ title: "Estructura del programa", backHref: "#/admin/programas" }),
       children: [
-        pageTitle(course.title, "Gestionar materiales"),
-        form,
-        contents.length === 0
+        pageTitle(program.title, "Misiones, micro-lecciones y pasos (solo lectura en v1)."),
+        blocks.length === 0
           ? emptyState({
-              title: "Aula vacía",
-              body: "Agrega el primer contenido con el formulario de arriba.",
+              title: "Sin estructura",
+              body: "La jerarquía se define en el seed/JSON; no hay editor de pasos en este prototipo.",
             })
-          : list,
+          : el("div", { className: "flex flex-col gap-3" }, blocks),
       ],
     }),
   );
@@ -489,11 +473,11 @@ export function renderAdminReports(root: HTMLElement): void {
   if (!requireAdmin()) return;
   const { data } = store.getState();
 
-  const courseRows = data.courses.map((c) => {
-    const enrollCount = data.enrollments.filter((e) => e.courseId === c.id).length;
+  const programRows = data.programs.map((p) => {
+    const enrollCount = data.enrollments.filter((e) => e.programId === p.id).length;
     return listRow({
-      title: c.title,
-      subtitle: `${enrollCount} inscripciones · ${c.active ? "Activo" : "Inactivo"}`,
+      title: p.title,
+      subtitle: `${enrollCount} inscripciones · ${p.level} · ${p.active ? "Activo" : "Inactivo"}`,
     });
   });
 
@@ -513,10 +497,10 @@ export function renderAdminReports(root: HTMLElement): void {
       role: "admin",
       activeHref: "#/admin/reportes",
       children: [
-        pageTitle("Reportes", "Vista previa de cursos e inscripciones."),
+        pageTitle("Reportes", "Vista previa de programas e inscripciones."),
         el("div", { className: "mb-4 flex flex-col gap-3" }, [exportCsv, exportPdf]),
-        el("p", { className: "label-caps mb-2" }, ["Preview cursos"]),
-        el("div", { className: "flex flex-col gap-3" }, courseRows),
+        el("p", { className: "label-caps mb-2" }, ["Vista previa de programas"]),
+        el("div", { className: "flex flex-col gap-3" }, programRows),
       ],
     }),
   );

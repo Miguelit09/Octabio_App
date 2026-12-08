@@ -1,29 +1,24 @@
 import { el } from "../../lib/dom";
-import { store } from "../../state/store";
-import type { Course } from "../../state/types";
+import type { Program } from "../../state/types";
 import { surfaceCard } from "../cards";
 import { progressLabeled } from "../progress";
 
-function categoryName(id: string): string {
-  return store.getState().data.categories.find((c) => c.id === id)?.name ?? "STEAM";
-}
-
-export function courseCard(opts: {
-  course: Course;
+export function programCard(opts: {
+  program: Program;
   percent?: number;
   onClick?: () => void;
 }): HTMLElement {
-  const { course, percent, onClick } = opts;
+  const { program, percent, onClick } = opts;
   return surfaceCard({
     onClick,
     asButton: true,
     children: [
       el("p", { className: "label-caps text-primary-container" }, [
-        categoryName(course.categoryId),
+        `${program.level} · ${program.focus}`,
       ]),
-      el("h3", { className: "mt-1 text-lg font-bold text-navy" }, [course.title]),
+      el("h3", { className: "mt-1 text-lg font-bold text-navy" }, [program.title]),
       el("p", { className: "mt-1 line-clamp-2 text-sm text-on-surface-variant" }, [
-        course.description,
+        program.description,
       ]),
       percent !== undefined
         ? el("div", { className: "mt-3" }, [

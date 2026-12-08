@@ -1,16 +1,23 @@
 import { createSeed } from "../data/seed";
+import {
+  programOutline as buildProgramOutline,
+  requiredStepIdsInMicroLesson,
+  requiredStepIdsInMission,
+  requiredStepIdsInProgram,
+  stepsForProgram as buildStepsForProgram,
+} from "./program-tree";
 import type {
   AppData,
   AppState,
-  ContentItem,
-  ContentType,
-  Course,
+  Program,
+  ProgramLevel,
   Role,
   SessionUser,
   User,
 } from "./types";
 
-const STORAGE_KEY = "octabio-demo-v1";
+// Bump: la forma de AppData cambió; evita mezclar Course/ContentItem viejos.
+const STORAGE_KEY = "octabio-demo-v2";
 
 type Listener = () => void;
 
@@ -29,7 +36,8 @@ function loadState(): AppState {
       return { data: cloneSeed(), sessionUserId: null };
     }
     const parsed = JSON.parse(raw) as AppState;
-    if (!parsed?.data?.users) {
+    // Sin programs → dump viejo o corrupto; re-seed explícito.
+    if (!parsed?.data?.users || !Array.isArray(parsed.data.programs)) {
       return { data: cloneSeed(), sessionUserId: null };
     }
     return parsed;
@@ -49,6 +57,20 @@ function persist(): void {
 function setData(mutator: (data: AppData) => void): void {
   mutator(state.data);
   persist();
+}
+
+function percentDone(requiredIds: string[], completedStepIds: string[]): number {
+  if (requiredIds.length === 0) return 0;
+  const done = requiredIds.filter((id) => completedStepIds.includes(id)).length;
+  return Math.round((done / requiredIds.length) * 100);
+}
+
+function completedIdsFor(userId: string, programId: string): string[] {
+  return (
+    state.data.enrollments.find(
+      (e) => e.userId === userId && e.programId === programId,
+    )?.completedStepIds ?? []
+  );
 }
 
 export const store = {
@@ -146,132 +168,145 @@ export const store = {
     return { ok: true };
   },
 
-  enroll(courseId: string): { ok: true } | { ok: false; error: string } {
+  enroll(programId: string): { ok: true } | { ok: false; error: string } {
     const session = store.getSession();
     if (!session || session.role !== "estudiante") {
       return { ok: false, error: "Solo estudiantes pueden inscribirse." };
     }
+    const program = state.data.programs.find((p) => p.id === programId);
+    if (!program || !program.active) {
+      return { ok: false, error: "Programa no disponible." };
+    }
     const exists = state.data.enrollments.some(
-      (e) => e.userId === session.id && e.courseId === courseId,
+      (e) => e.userId === session.id && e.programId === programId,
     );
     if (exists) return { ok: true };
     setData((d) => {
       d.enrollments.push({
         id: uid("e"),
         userId: session.id,
-        courseId,
-        completedContentIds: [],
+        programId,
+        completedStepIds: [],
       });
     });
     return { ok: true };
   },
 
-  completeContent(
-    courseId: string,
-    contentId: string,
+  completeStep(
+    programId: string,
+    stepId: string,
   ): { ok: true } | { ok: false; error: string } {
     const session = store.getSession();
     if (!session) return { ok: false, error: "Sin sesión." };
     const enrollment = state.data.enrollments.find(
-      (e) => e.userId === session.id && e.courseId === courseId,
+      (e) => e.userId === session.id && e.programId === programId,
     );
-    if (!enrollment) return { ok: false, error: "No estás inscrito en este curso." };
-    if (enrollment.completedContentIds.includes(contentId)) return { ok: true };
+    if (!enrollment) {
+      return { ok: false, error: "No estás inscrito en este programa." };
+    }
+    const step = state.data.steps.find((s) => s.id === stepId);
+    if (!step) return { ok: false, error: "Paso no encontrado." };
+    if (enrollment.completedStepIds.includes(stepId)) return { ok: true };
     setData((d) => {
       const e = d.enrollments.find((x) => x.id === enrollment.id);
-      if (e) e.completedContentIds.push(contentId);
+      if (e) e.completedStepIds.push(stepId);
     });
     return { ok: true };
   },
 
-  courseProgress(userId: string, courseId: string): number {
-    const contents = state.data.contents.filter((c) => c.courseId === courseId);
-    if (contents.length === 0) return 0;
-    const enrollment = state.data.enrollments.find(
-      (e) => e.userId === userId && e.courseId === courseId,
+  programOutline(programId: string) {
+    return buildProgramOutline(state.data, programId);
+  },
+
+  stepsForProgram(programId: string) {
+    return buildStepsForProgram(state.data, programId);
+  },
+
+  /** % del programa: solo pasos no opcionales. */
+  programProgress(userId: string, programId: string): number {
+    return percentDone(
+      requiredStepIdsInProgram(state.data, programId),
+      completedIdsFor(userId, programId),
     );
-    if (!enrollment) return 0;
-    const done = contents.filter((c) => enrollment.completedContentIds.includes(c.id)).length;
-    return Math.round((done / contents.length) * 100);
   },
 
-  isEnrolled(userId: string, courseId: string): boolean {
-    return state.data.enrollments.some((e) => e.userId === userId && e.courseId === courseId);
+  missionProgress(userId: string, programId: string, missionId: string): number {
+    return percentDone(
+      requiredStepIdsInMission(state.data, missionId),
+      completedIdsFor(userId, programId),
+    );
   },
 
-  saveCourse(input: {
+  microLessonProgress(
+    userId: string,
+    programId: string,
+    microLessonId: string,
+  ): number {
+    return percentDone(
+      requiredStepIdsInMicroLesson(state.data, microLessonId),
+      completedIdsFor(userId, programId),
+    );
+  },
+
+  isEnrolled(userId: string, programId: string): boolean {
+    return state.data.enrollments.some(
+      (e) => e.userId === userId && e.programId === programId,
+    );
+  },
+
+  saveProgram(input: {
     id?: string;
     title: string;
     description: string;
-    categoryId: string;
+    level: ProgramLevel;
+    focus: string;
     teacherId: string;
     active: boolean;
     coverLabel: string;
-  }): Course {
+  }): Program {
     if (input.id) {
       setData((d) => {
-        const c = d.courses.find((x) => x.id === input.id);
-        if (c) {
-          c.title = input.title;
-          c.description = input.description;
-          c.categoryId = input.categoryId;
-          c.teacherId = input.teacherId;
-          c.active = input.active;
-          c.coverLabel = input.coverLabel;
+        const p = d.programs.find((x) => x.id === input.id);
+        if (p) {
+          p.title = input.title;
+          p.description = input.description;
+          p.level = input.level;
+          p.focus = input.focus;
+          p.teacherId = input.teacherId;
+          p.active = input.active;
+          p.coverLabel = input.coverLabel;
         }
       });
-      return state.data.courses.find((c) => c.id === input.id)!;
+      return state.data.programs.find((p) => p.id === input.id)!;
     }
-    const course: Course = {
-      id: uid("c"),
+    const program: Program = {
+      id: uid("prog"),
       title: input.title,
       description: input.description,
-      categoryId: input.categoryId,
+      level: input.level,
+      focus: input.focus,
       teacherId: input.teacherId,
       active: input.active,
       coverLabel: input.coverLabel || input.title.slice(0, 12),
     };
-    setData((d) => d.courses.push(course));
-    return course;
+    setData((d) => d.programs.push(program));
+    return program;
   },
 
-  deleteCourse(courseId: string): void {
+  deleteProgram(programId: string): void {
     setData((d) => {
-      d.courses = d.courses.filter((c) => c.id !== courseId);
-      d.contents = d.contents.filter((c) => c.courseId !== courseId);
-      d.enrollments = d.enrollments.filter((e) => e.courseId !== courseId);
-      d.groups = d.groups.filter((g) => g.courseId !== courseId);
-    });
-  },
-
-  addContent(input: {
-    courseId: string;
-    title: string;
-    type: ContentType;
-    description: string;
-  }): ContentItem {
-    const order =
-      state.data.contents.filter((c) => c.courseId === input.courseId).length + 1;
-    const item: ContentItem = {
-      id: uid("ct"),
-      courseId: input.courseId,
-      title: input.title,
-      type: input.type,
-      description: input.description,
-      order,
-      body: input.type === "richtext" ? "Contenido de ejemplo." : undefined,
-      durationLabel: input.type === "video" ? "5 min" : undefined,
-    };
-    setData((d) => d.contents.push(item));
-    return item;
-  },
-
-  removeContent(contentId: string): void {
-    setData((d) => {
-      d.contents = d.contents.filter((c) => c.id !== contentId);
-      d.enrollments.forEach((e) => {
-        e.completedContentIds = e.completedContentIds.filter((id) => id !== contentId);
-      });
+      const missionIds = d.missions
+        .filter((m) => m.programId === programId)
+        .map((m) => m.id);
+      const microIds = d.microLessons
+        .filter((ml) => missionIds.includes(ml.missionId))
+        .map((ml) => ml.id);
+      d.steps = d.steps.filter((s) => !microIds.includes(s.microLessonId));
+      d.microLessons = d.microLessons.filter((ml) => !missionIds.includes(ml.missionId));
+      d.missions = d.missions.filter((m) => m.programId !== programId);
+      d.programs = d.programs.filter((p) => p.id !== programId);
+      d.enrollments = d.enrollments.filter((e) => e.programId !== programId);
+      d.groups = d.groups.filter((g) => g.programId !== programId);
     });
   },
 

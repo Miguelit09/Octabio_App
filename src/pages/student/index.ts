@@ -1,14 +1,14 @@
 import { button } from "../../components/buttons";
 import { listRow, surfaceCard } from "../../components/cards";
-import { courseCard } from "../../components/domain/course-card";
+import { programCard } from "../../components/domain/program-card";
 import { progressLabeled } from "../../components/progress";
 import { shell, topBar } from "../../components/shell";
 import { showToast } from "../../components/toast";
 import { emptyState, pageTitle } from "../../components/ui";
-import { clear, contentTypeLabel, el } from "../../lib/dom";
+import { clear, el, engineLabel, stepTypeLabel } from "../../lib/dom";
 import { navigate } from "../../router";
 import { store } from "../../state/store";
-import type { ContentItem, Course } from "../../state/types";
+import type { Program, Step } from "../../state/types";
 
 function requireStudent(): ReturnType<typeof store.getSession> {
   const session = store.getSession();
@@ -25,10 +25,6 @@ function homeFallback(role: string): string {
   return "#/login";
 }
 
-function categoryName(id: string): string {
-  return store.getState().data.categories.find((c) => c.id === id)?.name ?? "STEAM";
-}
-
 export function renderStudentHome(root: HTMLElement): void {
   clear(root);
   const session = requireStudent();
@@ -37,8 +33,8 @@ export function renderStudentHome(root: HTMLElement): void {
   const { data } = store.getState();
   const enrolled = data.enrollments
     .filter((e) => e.userId === session.id)
-    .map((e) => data.courses.find((c) => c.id === e.courseId))
-    .filter((c): c is Course => Boolean(c && c.active));
+    .map((e) => data.programs.find((p) => p.id === e.programId))
+    .filter((p): p is Program => Boolean(p && p.active));
 
   const children: HTMLElement[] = [
     pageTitle(`Hola, ${session.name.split(" ")[0]}`, "Continúa tu aprendizaje STEAM."),
@@ -47,33 +43,33 @@ export function renderStudentHome(root: HTMLElement): void {
   if (enrolled.length === 0) {
     children.push(
       emptyState({
-        title: "Aún no tienes cursos",
-        body: "Explora el catálogo e inscríbete en tu primer curso.",
+        title: "Aún no tienes programas",
+        body: "Explora el catálogo e inscríbete en tu primer programa.",
         actionLabel: "Ir al catálogo",
         onAction: () => navigate("#/app/catalogo"),
       }),
     );
   } else {
-    const continueCourse = enrolled[0];
-    const pct = store.courseProgress(session.id, continueCourse.id);
+    const continueProgram = enrolled[0];
+    const pct = store.programProgress(session.id, continueProgram.id);
     const cont = el("div", { className: "mb-6" }, [
       el("p", { className: "label-caps mb-2" }, ["Continuar"]),
-      courseCard({
-        course: continueCourse,
+      programCard({
+        program: continueProgram,
         percent: pct,
-        onClick: () => navigate(`#/app/aula/${continueCourse.id}`),
+        onClick: () => navigate(`#/app/aula/${continueProgram.id}`),
       }),
     ]);
     children.push(cont);
 
-    children.push(el("p", { className: "label-caps mb-2" }, ["Mis cursos"]));
+    children.push(el("p", { className: "label-caps mb-2" }, ["Mis programas"]));
     const list = el("div", { className: "flex flex-col gap-3" });
-    for (const course of enrolled) {
+    for (const program of enrolled) {
       list.append(
-        courseCard({
-          course,
-          percent: store.courseProgress(session.id, course.id),
-          onClick: () => navigate(`#/app/aula/${course.id}`),
+        programCard({
+          program,
+          percent: store.programProgress(session.id, program.id),
+          onClick: () => navigate(`#/app/aula/${program.id}`),
         }),
       );
     }
@@ -90,28 +86,36 @@ export function renderCatalog(root: HTMLElement, query: Record<string, string>):
 
   const { data } = store.getState();
   const q = (query.q ?? "").trim().toLowerCase();
-  const cat = query.cat ?? "todas";
+  const level = query.level ?? "todas";
 
-  let courses = data.courses.filter((c) => c.active);
-  if (cat !== "todas") courses = courses.filter((c) => c.categoryId === cat);
+  let programs = data.programs.filter((p) => p.active);
+  if (level !== "todas") {
+    programs = programs.filter((p) => p.level === level);
+  }
   if (q) {
-    courses = courses.filter(
-      (c) =>
-        c.title.toLowerCase().includes(q) || c.description.toLowerCase().includes(q),
+    programs = programs.filter(
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        p.description.toLowerCase().includes(q) ||
+        p.focus.toLowerCase().includes(q),
     );
   }
 
   const search = el("input", {
     type: "search",
     className: "field-input mb-3",
-    placeholder: "Buscar cursos…",
+    placeholder: "Buscar programas…",
     value: query.q ?? "",
   }) as HTMLInputElement;
 
   const chips = el("div", { className: "mb-4 flex flex-wrap gap-2" });
-  const allCats = [{ id: "todas", name: "Todas" }, ...data.categories];
-  for (const c of allCats) {
-    const active = cat === c.id || (c.id === "todas" && cat === "todas");
+  const levels = [
+    { id: "todas", name: "Todas" },
+    { id: "primaria", name: "Primaria" },
+    { id: "secundaria", name: "Secundaria" },
+  ];
+  for (const lv of levels) {
+    const active = level === lv.id;
     const chip = el(
       "button",
       {
@@ -122,12 +126,12 @@ export function renderCatalog(root: HTMLElement, query: Record<string, string>):
             : "border-card-border bg-card text-on-surface-variant"
         }`,
       },
-      [c.name],
+      [lv.name],
     );
     chip.addEventListener("click", () => {
       const params = new URLSearchParams();
       if (search.value) params.set("q", search.value);
-      if (c.id !== "todas") params.set("cat", c.id);
+      if (lv.id !== "todas") params.set("level", lv.id);
       const qs = params.toString();
       navigate(`#/app/catalogo${qs ? `?${qs}` : ""}`);
     });
@@ -138,34 +142,34 @@ export function renderCatalog(root: HTMLElement, query: Record<string, string>):
     if (e.key === "Enter") {
       const params = new URLSearchParams();
       if (search.value.trim()) params.set("q", search.value.trim());
-      if (cat !== "todas") params.set("cat", cat);
+      if (level !== "todas") params.set("level", level);
       const qs = params.toString();
       navigate(`#/app/catalogo${qs ? `?${qs}` : ""}`);
     }
   });
 
   const children: HTMLElement[] = [
-    pageTitle("Catálogo", "Cursos STEAM activos."),
+    pageTitle("Catálogo", "Programas STEAM activos."),
     search,
     chips,
   ];
 
-  if (courses.length === 0) {
+  if (programs.length === 0) {
     children.push(
       emptyState({
         title: "Sin resultados",
-        body: "Prueba otra búsqueda o categoría.",
+        body: "Prueba otra búsqueda o nivel.",
         actionLabel: "Limpiar filtros",
         onAction: () => navigate("#/app/catalogo"),
       }),
     );
   } else {
     const list = el("div", { className: "flex flex-col gap-3" });
-    for (const course of courses) {
+    for (const program of programs) {
       list.append(
-        courseCard({
-          course,
-          onClick: () => navigate(`#/app/curso/${course.id}`),
+        programCard({
+          program,
+          onClick: () => navigate(`#/app/programa/${program.id}`),
         }),
       );
     }
@@ -175,22 +179,19 @@ export function renderCatalog(root: HTMLElement, query: Record<string, string>):
   root.append(shell({ role: "estudiante", activeHref: "#/app/catalogo", children }));
 }
 
-export function renderCourseDetail(root: HTMLElement, courseId: string): void {
+export function renderProgramDetail(root: HTMLElement, programId: string): void {
   clear(root);
   const session = requireStudent();
   if (!session) return;
 
-  const course = store.getState().data.courses.find((c) => c.id === courseId);
-  if (!course) {
+  const program = store.getState().data.programs.find((p) => p.id === programId);
+  if (!program) {
     navigate("#/app/catalogo");
     return;
   }
 
-  const enrolled = store.isEnrolled(session.id, courseId);
-  const contents = store
-    .getState()
-    .data.contents.filter((c) => c.courseId === courseId)
-    .sort((a, b) => a.order - b.order);
+  const enrolled = store.isEnrolled(session.id, programId);
+  const outline = store.programOutline(programId);
 
   const actions = el("div", { className: "mt-6 flex flex-col gap-3" });
   if (enrolled) {
@@ -198,7 +199,7 @@ export function renderCourseDetail(root: HTMLElement, courseId: string): void {
       button({
         variant: "primary",
         label: "Ir al aula",
-        onClick: () => navigate(`#/app/aula/${courseId}`),
+        onClick: () => navigate(`#/app/aula/${programId}`),
       }),
     );
   } else {
@@ -207,13 +208,13 @@ export function renderCourseDetail(root: HTMLElement, courseId: string): void {
         variant: "primary",
         label: "Inscribirme",
         onClick: () => {
-          const result = store.enroll(courseId);
+          const result = store.enroll(programId);
           if (!result.ok) {
             showToast(result.error, "error");
             return;
           }
           showToast("Inscripción confirmada.", "success");
-          navigate(`#/app/aula/${courseId}`);
+          navigate(`#/app/aula/${programId}`);
         },
       }),
     );
@@ -223,28 +224,40 @@ export function renderCourseDetail(root: HTMLElement, courseId: string): void {
     shell({
       role: "estudiante",
       activeHref: "#/app/catalogo",
-      top: topBar({ title: "Detalle del curso", backHref: "#/app/catalogo" }),
+      top: topBar({ title: "Detalle del programa", backHref: "#/app/catalogo" }),
       children: [
         surfaceCard({
           className: "mb-4",
           children: [
             el("p", { className: "label-caps text-primary-container" }, [
-              categoryName(course.categoryId),
+              `${program.level} · ${program.focus}`,
             ]),
-            el("h2", { className: "mt-2 text-2xl font-bold text-navy" }, [course.title]),
-            el("p", { className: "mt-2 text-on-surface-variant" }, [course.description]),
+            el("h2", { className: "mt-2 text-2xl font-bold text-navy" }, [program.title]),
+            el("p", { className: "mt-2 text-on-surface-variant" }, [program.description]),
           ],
         }),
         el("p", { className: "label-caps mb-2" }, ["Temario"]),
         el(
-          "ul",
-          { className: "flex flex-col gap-2" },
-          contents.map((c) =>
-            el("li", { className: "card-white text-sm" }, [
-              el("span", { className: "font-semibold text-navy" }, [c.title]),
-              el("span", { className: "mt-1 block text-on-surface-variant" }, [
-                contentTypeLabel(c.type),
+          "div",
+          { className: "flex flex-col gap-4" },
+          outline.map(({ mission, microLessons }) =>
+            el("div", { className: "card-white" }, [
+              el("h3", { className: "font-bold text-navy" }, [mission.title]),
+              el("p", { className: "mt-1 text-sm text-on-surface-variant" }, [
+                mission.description,
               ]),
+              el(
+                "ul",
+                { className: "mt-3 flex flex-col gap-2" },
+                microLessons.map(({ microLesson }) =>
+                  el("li", { className: "text-sm" }, [
+                    el("span", { className: "font-semibold text-navy" }, [microLesson.title]),
+                    el("span", { className: "mt-0.5 block text-on-surface-variant" }, [
+                      microLesson.durationLabel ?? "Micro-lección",
+                    ]),
+                  ]),
+                ),
+              ),
             ]),
           ),
         ),
@@ -254,62 +267,101 @@ export function renderCourseDetail(root: HTMLElement, courseId: string): void {
   );
 }
 
-export function renderClassroom(root: HTMLElement, courseId: string): void {
+export function renderClassroom(root: HTMLElement, programId: string): void {
   clear(root);
   const session = requireStudent();
   if (!session) return;
 
-  const course = store.getState().data.courses.find((c) => c.id === courseId);
-  if (!course) {
+  const program = store.getState().data.programs.find((p) => p.id === programId);
+  if (!program) {
     navigate("#/app/inicio");
     return;
   }
-  if (!store.isEnrolled(session.id, courseId)) {
-    navigate(`#/app/curso/${courseId}`);
+  if (!store.isEnrolled(session.id, programId)) {
+    navigate(`#/app/programa/${programId}`);
     return;
   }
 
-  const contents = store
-    .getState()
-    .data.contents.filter((c) => c.courseId === courseId)
-    .sort((a, b) => a.order - b.order);
+  const outline = store.programOutline(programId);
   const enrollment = store
     .getState()
-    .data.enrollments.find((e) => e.userId === session.id && e.courseId === courseId);
-  const pct = store.courseProgress(session.id, courseId);
+    .data.enrollments.find((e) => e.userId === session.id && e.programId === programId);
+  const pct = store.programProgress(session.id, programId);
+  const hasSteps = outline.some((b) => b.microLessons.some((ml) => ml.steps.length > 0));
 
   const children: HTMLElement[] = [
-    pageTitle(course.title, "Aula del curso"),
+    pageTitle(program.title, "Aula del programa"),
     el("div", { className: "mb-4" }, [
-      progressLabeled({ label: "Avance global", percent: pct, success: pct === 100 }),
+      progressLabeled({ label: "Avance del programa", percent: pct, success: pct === 100 }),
     ]),
   ];
 
-  if (contents.length === 0) {
+  if (!hasSteps) {
     children.push(
       emptyState({
-        title: "Sin contenido aún",
-        body: "El administrador todavía no ha publicado materiales en este curso.",
+        title: "Sin pasos aún",
+        body: "Este programa todavía no tiene pasos publicados.",
       }),
     );
   } else {
-    const list = el("div", { className: "flex flex-col gap-3" });
-    for (const item of contents) {
-      const done = enrollment?.completedContentIds.includes(item.id);
-      list.append(
-        listRow({
-          eyebrow: contentTypeLabel(item.type),
-          title: item.title,
-          subtitle: item.description,
-          borderSuccess: Boolean(done),
-          trailing: el("span", {
-            className: `shrink-0 rounded-full px-2 py-1 text-xs font-bold ${
-              done ? "bg-success-container text-success" : "bg-surface-high text-on-surface-variant"
-            }`,
-          }, [done ? "Hecho" : "Pendiente"]),
-          onClick: () => navigate(`#/app/contenido/${courseId}/${item.id}`),
-        }),
-      );
+    const list = el("div", { className: "flex flex-col gap-4" });
+    for (const { mission, microLessons } of outline) {
+      const missionPct = store.missionProgress(session.id, programId, mission.id);
+      const missionBlock = el("div", { className: "card-white" }, [
+        el("h3", { className: "font-bold text-navy" }, [mission.title]),
+        el("div", { className: "mt-2 mb-3" }, [
+          progressLabeled({
+            label: "Misión",
+            percent: missionPct,
+            success: missionPct === 100,
+            size: "xs",
+          }),
+        ]),
+      ]);
+
+      for (const { microLesson, steps } of microLessons) {
+        const mlPct = store.microLessonProgress(session.id, programId, microLesson.id);
+        missionBlock.append(
+          el("div", { className: "mt-3 border-t border-card-border pt-3" }, [
+            el("p", { className: "font-semibold text-navy" }, [microLesson.title]),
+            el("div", { className: "mt-2 mb-2" }, [
+              progressLabeled({
+                label: "Micro-lección",
+                percent: mlPct,
+                success: mlPct === 100,
+                size: "xs",
+              }),
+            ]),
+            el(
+              "div",
+              { className: "flex flex-col gap-2" },
+              steps.map((step) => {
+                const done = enrollment?.completedStepIds.includes(step.id);
+                const eyebrow = step.optional
+                  ? `${stepTypeLabel(step.type)} · opcional`
+                  : stepTypeLabel(step.type);
+                return listRow({
+                  eyebrow,
+                  title: step.title,
+                  subtitle: step.optional
+                    ? "No bloquea el cierre de la micro-lección"
+                    : undefined,
+                  borderSuccess: Boolean(done),
+                  trailing: el("span", {
+                    className: `shrink-0 rounded-full px-2 py-1 text-xs font-bold ${
+                      done
+                        ? "bg-success-container text-success"
+                        : "bg-surface-high text-on-surface-variant"
+                    }`,
+                  }, [done ? "Hecho" : "Pendiente"]),
+                  onClick: () => navigate(`#/app/paso/${programId}/${step.id}`),
+                });
+              }),
+            ),
+          ]),
+        );
+      }
+      list.append(missionBlock);
     }
     children.push(list);
   }
@@ -324,72 +376,63 @@ export function renderClassroom(root: HTMLElement, courseId: string): void {
   );
 }
 
-function viewerPlaceholder(item: ContentItem): HTMLElement {
-  if (item.type === "video") {
+function viewerPlaceholder(step: Step): HTMLElement {
+  if (step.engineId === "media_player") {
+    const caption = (step.payload as { caption?: string }).caption;
     return el("div", {
       className:
         "flex aspect-video items-center justify-center rounded-xl bg-navy text-on-primary",
     }, [
-      el("div", { className: "text-center" }, [
+      el("div", { className: "text-center p-4" }, [
         el("p", { className: "text-3xl" }, ["▶"]),
         el("p", { className: "mt-2 text-sm opacity-80" }, [
-          item.durationLabel ? `Video · ${item.durationLabel}` : "Video (placeholder)",
+          caption ?? "Vista previa de multimedia",
         ]),
       ]),
     ]);
   }
-  if (item.type === "pdf") {
-    return el("div", {
-      className: "rounded-xl border-2 border-dashed border-outline-variant bg-surface-lowest p-8 text-center",
-    }, [
-      el("p", { className: "text-lg font-bold text-navy" }, ["Documento PDF"]),
-      el("p", { className: "mt-2 text-sm text-on-surface-variant" }, [
-        "Vista previa simulada del material.",
-      ]),
-    ]);
-  }
-  if (item.type === "image") {
-    return el("div", {
-      className:
-        "flex aspect-[4/3] items-center justify-center rounded-xl bg-secondary-container text-primary-container",
-    }, [
-      el("p", { className: "font-semibold" }, ["Imagen · placeholder"]),
-    ]);
-  }
-  if (item.type === "richtext") {
-    return el("div", { className: "card-white whitespace-pre-wrap leading-relaxed" }, [
-      item.body ?? item.description,
-    ]);
+  if (step.engineId === "quiz") {
+    const prompt = (step.payload as { prompt?: string }).prompt;
+    return surfaceCard({
+      children: [
+        el("p", { className: "font-bold text-navy" }, ["Cuestionario (prototipo)"]),
+        el("p", { className: "mt-2 text-sm text-on-surface-variant" }, [
+          prompt ?? step.title,
+        ]),
+      ],
+    });
   }
   return surfaceCard({
     children: [
-      el("p", { className: "font-bold text-navy" }, ["Recurso STEAM"]),
+      el("p", { className: "font-bold text-navy" }, [engineLabel(step.engineId)]),
       el("p", { className: "mt-2 text-sm text-on-surface-variant" }, [
-        "Actividad externa simulada. En producción abriría un enlace o laboratorio.",
+        step.optional
+          ? "Paso opcional — no bloquea la micro-lección."
+          : "Vista previa del motor (implementación en issues posteriores).",
       ]),
-      button({ variant: "secondary", label: "Abrir recurso (simulado)", className: "mt-4" }),
     ],
   });
 }
 
-export function renderContentViewer(
+export function renderStepViewer(
   root: HTMLElement,
-  courseId: string,
-  contentId: string,
+  programId: string,
+  stepId: string,
 ): void {
   clear(root);
   const session = requireStudent();
   if (!session) return;
 
-  const item = store.getState().data.contents.find((c) => c.id === contentId);
-  const course = store.getState().data.courses.find((c) => c.id === courseId);
+  const step = store.getState().data.steps.find((s) => s.id === stepId);
+  const program = store.getState().data.programs.find((p) => p.id === programId);
+  const belongs = store.stepsForProgram(programId).some((s) => s.id === stepId);
 
-  if (!item || !course || item.courseId !== courseId) {
+  if (!step || !program || !belongs) {
     navigate("#/app/inicio");
     return;
   }
 
-  if (!store.isEnrolled(session.id, courseId)) {
+  if (!store.isEnrolled(session.id, programId)) {
     root.append(
       shell({
         role: "estudiante",
@@ -397,10 +440,10 @@ export function renderContentViewer(
         top: topBar({ title: "Acceso denegado", backHref: "#/app/catalogo" }),
         children: [
           emptyState({
-            title: "No tienes acceso a este contenido",
-            body: "Debes estar inscrito en el curso para ver el material.",
-            actionLabel: "Ver curso e inscribirme",
-            onAction: () => navigate(`#/app/curso/${courseId}`),
+            title: "No tienes acceso a este paso",
+            body: "Debes estar inscrito en el programa para ver el material.",
+            actionLabel: "Ver programa e inscribirme",
+            onAction: () => navigate(`#/app/programa/${programId}`),
           }),
         ],
       }),
@@ -413,13 +456,13 @@ export function renderContentViewer(
     label: "Marcar como completado",
     className: "mt-6",
     onClick: () => {
-      const result = store.completeContent(courseId, contentId);
+      const result = store.completeStep(programId, stepId);
       if (!result.ok) {
         showToast(result.error, "error");
         return;
       }
       showToast("Progreso actualizado.", "success");
-      navigate(`#/app/aula/${courseId}`);
+      navigate(`#/app/aula/${programId}`);
     },
   });
 
@@ -427,11 +470,18 @@ export function renderContentViewer(
     shell({
       role: "estudiante",
       activeHref: "#/app/inicio",
-      top: topBar({ title: contentTypeLabel(item.type), backHref: `#/app/aula/${courseId}` }),
+      top: topBar({
+        title: stepTypeLabel(step.type),
+        backHref: `#/app/aula/${programId}`,
+      }),
       children: [
-        el("h2", { className: "mb-2 text-xl font-bold text-navy" }, [item.title]),
-        el("p", { className: "mb-4 text-on-surface-variant" }, [item.description]),
-        viewerPlaceholder(item),
+        el("h2", { className: "mb-2 text-xl font-bold text-navy" }, [step.title]),
+        el("p", { className: "mb-4 text-on-surface-variant" }, [
+          step.optional
+            ? "Paso opcional — puedes completarlo, pero no es requisito."
+            : `Actividad: ${engineLabel(step.engineId)}`,
+        ]),
+        viewerPlaceholder(step),
         complete,
       ],
     }),
@@ -447,7 +497,7 @@ export function renderProgress(root: HTMLElement): void {
   const enrolled = data.enrollments.filter((e) => e.userId === session.id);
 
   const children: HTMLElement[] = [
-    pageTitle("Mi progreso", "Avance por curso inscrito."),
+    pageTitle("Mi progreso", "Avance por programa, misión y micro-lección."),
   ];
 
   if (enrolled.length === 0) {
@@ -462,21 +512,52 @@ export function renderProgress(root: HTMLElement): void {
   } else {
     const list = el("div", { className: "flex flex-col gap-3" });
     for (const e of enrolled) {
-      const course = data.courses.find((c) => c.id === e.courseId);
-      if (!course) continue;
-      const pct = store.courseProgress(session.id, course.id);
-      list.append(
-        el("div", { className: "card-white" }, [
-          el("h3", { className: "font-bold text-navy" }, [course.title]),
-          el("div", { className: "mt-3" }, [
-            progressLabeled({
-              label: "Completado",
-              percent: pct,
-              success: pct === 100,
+      const program = data.programs.find((p) => p.id === e.programId);
+      if (!program) continue;
+      const pct = store.programProgress(session.id, program.id);
+      const outline = store.programOutline(program.id);
+      const card = el("div", { className: "card-white" }, [
+        el("h3", { className: "font-bold text-navy" }, [program.title]),
+        el("div", { className: "mt-3" }, [
+          progressLabeled({
+            label: "Programa",
+            percent: pct,
+            success: pct === 100,
+          }),
+        ]),
+      ]);
+      for (const { mission, microLessons } of outline) {
+        const missionPct = store.missionProgress(session.id, program.id, mission.id);
+        card.append(
+          el("div", { className: "mt-4 border-t border-card-border pt-3" }, [
+            el("p", { className: "text-sm font-semibold text-navy" }, [mission.title]),
+            el("div", { className: "mt-2" }, [
+              progressLabeled({
+                label: "Misión",
+                percent: missionPct,
+                success: missionPct === 100,
+                size: "xs",
+              }),
+            ]),
+            ...microLessons.map(({ microLesson }) => {
+              const mlPct = store.microLessonProgress(
+                session.id,
+                program.id,
+                microLesson.id,
+              );
+              return el("div", { className: "mt-2 pl-2" }, [
+                progressLabeled({
+                  label: microLesson.title,
+                  percent: mlPct,
+                  success: mlPct === 100,
+                  size: "xs",
+                }),
+              ]);
             }),
           ]),
-        ]),
-      );
+        );
+      }
+      list.append(card);
     }
     children.push(list);
   }

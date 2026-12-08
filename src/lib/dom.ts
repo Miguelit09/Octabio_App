@@ -1,4 +1,4 @@
-import type { ContentType } from "../state/types";
+import type { EngineId, StepType } from "../state/types";
 
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -33,15 +33,28 @@ export function clear(root: HTMLElement): void {
   root.replaceChildren();
 }
 
-export function contentTypeLabel(type: ContentType): string {
-  const map: Record<ContentType, string> = {
-    video: "Video",
-    pdf: "PDF / Documento",
-    image: "Imagen",
-    richtext: "Texto",
-    steam: "Recurso STEAM",
+export function stepTypeLabel(type: StepType): string {
+  const map: Record<StepType, string> = {
+    observe: "Observar",
+    predict: "Predecir",
+    challenge: "Reto",
+    debug: "Depurar",
+    optimize: "Optimizar",
+    synthesize: "Sintetizar",
+    media: "Multimedia",
   };
   return map[type];
+}
+
+export function engineLabel(engineId: EngineId): string {
+  const map: Record<EngineId, string> = {
+    quiz: "Cuestionario",
+    param_sandbox: "Sandbox de parámetros",
+    block_workspace: "Espacio de bloques",
+    spot_error: "Detectar error",
+    media_player: "Reproductor",
+  };
+  return map[engineId];
 }
 
 export function escapeHtml(text: string): string {
