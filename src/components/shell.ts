@@ -38,7 +38,7 @@ function itemsForRole(role: Role): NavItem[] {
   }
   return [
     { href: "#/admin", label: "Panel", lucide: LayoutDashboard },
-    { href: "#/admin/cursos", label: "Cursos", lucide: BookOpen },
+    { href: "#/admin/programas", label: "Programas", lucide: BookOpen },
     { href: "#/admin/usuarios", label: "Usuarios", lucide: Users },
     { href: "#/perfil", label: "Perfil", lucide: Settings },
   ];

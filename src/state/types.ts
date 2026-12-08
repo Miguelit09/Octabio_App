@@ -1,6 +1,23 @@
 export type Role = "estudiante" | "docente" | "admin";
 
-export type ContentType = "video" | "pdf" | "image" | "richtext" | "steam";
+export type ProgramLevel = "primaria" | "secundaria";
+
+export type StepType =
+  | "observe"
+  | "predict"
+  | "challenge"
+  | "debug"
+  | "optimize"
+  | "synthesize"
+  | "media";
+
+export type EngineId =
+  | "quiz"
+  | "param_sandbox"
+  | "block_workspace"
+  | "spot_error"
+  | "media_player";
+
 
 export interface User {
   id: string;
@@ -17,56 +34,77 @@ export interface Category {
   description: string;
 }
 
-export interface ContentItem {
-  id: string;
-  courseId: string;
-  title: string;
-  type: ContentType;
-  description: string;
-  durationLabel?: string;
-  body?: string;
-  order: number;
-}
-
-export interface Course {
+export interface Program {
   id: string;
   title: string;
   description: string;
-  categoryId: string;
+  level: ProgramLevel;
+  /** Enfoque temático (p. ej. algoritmia, aeroespacial). */
+  focus: string;
   teacherId: string;
   active: boolean;
   coverLabel: string;
+}
+export interface Mission {
+  id: string;
+  programId: string;
+  title: string;
+  description: string;
+  order: number;
+}
+export interface MicroLesson {
+  id: string;
+  missionId: string;
+  title: string;
+  description: string;
+  /** Duración objetivo en UI, p. ej. "5 min". */
+  durationLabel?: string;
+  order: number;
+}
+export interface Step {
+  id: string;
+  microLessonId: string;
+  title: string;
+  type: StepType;
+  engineId: EngineId;
+  /** Payload JSON del motor (quiz, media, etc.); la forma concreta llega en issues de motores. */
+  payload: Record<string, unknown>;
+  conceptIds: string[];
+  order: number;
+  /**
+   * Si es true, no es requisito para completar la micro-lección.
+   * Usar en pasos `optimize` (criterio del issue #2).
+   */
+  optional?: boolean;
 }
 
 export interface Enrollment {
   id: string;
   userId: string;
-  courseId: string;
-  completedContentIds: string[];
+  programId: string;
+  completedStepIds: string[];
 }
-
 export interface Group {
   id: string;
   name: string;
-  courseId: string;
+  programId: string;
   teacherId: string;
   studentIds: string[];
 }
-
 export interface AppData {
   users: User[];
   categories: Category[];
-  courses: Course[];
-  contents: ContentItem[];
+  programs: Program[];
+  missions: Mission[];
+  microLessons: MicroLesson[];
+  steps: Step[];
   enrollments: Enrollment[];
   groups: Group[];
 }
-
 export interface AppState {
   data: AppData;
   sessionUserId: string | null;
 }
-
 export interface SessionUser {
   id: string;
   name: string;

@@ -38,11 +38,11 @@ export function renderTeacherHome(root: HTMLElement): void {
   } else {
     const list = el("div", { className: "flex flex-col gap-3" });
     for (const g of groups) {
-      const course = store.getState().data.courses.find((c) => c.id === g.courseId);
+      const program = store.getState().data.programs.find((p) => p.id === g.programId);
       list.append(
         groupCard({
           group: g,
-          courseTitle: course?.title,
+          programTitle: program?.title,
           featured: true,
           onClick: () => navigate(`#/doc/grupo/${g.id}`),
         }),
@@ -60,7 +60,7 @@ export function renderGroups(root: HTMLElement): void {
   if (!session) return;
 
   const groups = store.getState().data.groups.filter((g) => g.teacherId === session.id);
-  const children: HTMLElement[] = [pageTitle("Mis grupos", "Cursos y cohortes a tu cargo.")];
+  const children: HTMLElement[] = [pageTitle("Mis grupos", "Programas y cohortes a tu cargo.")];
 
   if (groups.length === 0) {
     children.push(
@@ -72,11 +72,11 @@ export function renderGroups(root: HTMLElement): void {
   } else {
     const list = el("div", { className: "flex flex-col gap-3" });
     for (const g of groups) {
-      const course = store.getState().data.courses.find((c) => c.id === g.courseId);
+      const program = store.getState().data.programs.find((p) => p.id === g.programId);
       list.append(
         groupCard({
           group: g,
-          courseTitle: course?.title,
+          programTitle: program?.title,
           onClick: () => navigate(`#/doc/grupo/${g.id}`),
         }),
       );
@@ -98,13 +98,13 @@ export function renderGroupDetail(root: HTMLElement, groupId: string): void {
     return;
   }
 
-  const course = store.getState().data.courses.find((c) => c.id === group.courseId);
+  const program = store.getState().data.programs.find((p) => p.id === group.programId);
   const list = el("div", { className: "flex flex-col gap-3" });
 
   for (const studentId of group.studentIds) {
     const student = store.getState().data.users.find((u) => u.id === studentId);
     if (!student) continue;
-    const pct = store.courseProgress(studentId, group.courseId);
+    const pct = store.programProgress(studentId, group.programId);
     const row = listRow({
       title: student.name,
       subtitle: student.email,
@@ -123,7 +123,7 @@ export function renderGroupDetail(root: HTMLElement, groupId: string): void {
       activeHref: "#/doc/grupos",
       top: topBar({ title: "Detalle de grupo", backHref: "#/doc/grupos" }),
       children: [
-        pageTitle(group.name, course?.title ?? "Curso"),
+        pageTitle(group.name, program?.title ?? "Programa"),
         list,
       ],
     }),
@@ -163,14 +163,14 @@ export function renderStudentFile(
   } else {
     const list = el("div", { className: "flex flex-col gap-3" });
     for (const e of enrollments) {
-      const course = store.getState().data.courses.find((c) => c.id === e.courseId);
-      if (!course) continue;
-      const pct = store.courseProgress(studentId, course.id);
+      const program = store.getState().data.programs.find((p) => p.id === e.programId);
+      if (!program) continue;
+      const pct = store.programProgress(studentId, program.id);
       list.append(
         el("div", { className: "card-white" }, [
-          el("h3", { className: "font-bold text-navy" }, [course.title]),
+          el("h3", { className: "font-bold text-navy" }, [program.title]),
           el("p", { className: "mt-1 text-sm text-on-surface-variant" }, [
-            `${e.completedContentIds.length} contenidos completados`,
+            `${e.completedStepIds.length} pasos completados`,
           ]),
           el("div", { className: "mt-3" }, [
             progressLabeled({ label: "Progreso", percent: pct, success: pct === 100 }),
