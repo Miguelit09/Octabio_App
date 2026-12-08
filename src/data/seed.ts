@@ -1,8 +1,11 @@
 import type { AppData } from "../state/types";
+import { loadAllPrograms } from "./content-loader";
 
 export const DEMO_PASSWORD = "octabio";
 
 export function createSeed(): AppData {
+  const content = loadAllPrograms();
+
   return {
     categories: [
       { id: "cat-ciencia", name: "Ciencia", description: "Experimentos y método científico" },
@@ -77,172 +80,10 @@ export function createSeed(): AppData {
         active: true,
       },
     ],
-    programs: [
-      {
-        id: "prog-algo-sec",
-        title: "Algoritmia en órbita",
-        description:
-          "Piensa como ingeniera/o: observa, predice y depuras algoritmos con retos aeroespaciales (sin kit físico).",
-        level: "secundaria",
-        focus: "algoritmia",
-        teacherId: "u-doc",
-        active: true,
-        coverLabel: "Algoritmia",
-      },
-    ],
-    missions: [
-      {
-        id: "mis-1",
-        programId: "prog-algo-sec",
-        title: "Misión 1 — Señales del satélite",
-        description: "Interpretar secuencias y detectar fallos en el flujo de control.",
-        order: 1,
-      },
-      {
-        id: "mis-2",
-        programId: "prog-algo-sec",
-        title: "Misión 2 — Trayectoria segura",
-        description: "Modelar decisiones y optimizar un recorrido (paso de optimizar opcional).",
-        order: 2,
-      },
-    ],
-    microLessons: [
-      {
-        id: "ml-1",
-        missionId: "mis-1",
-        title: "¿Qué es un algoritmo?",
-        description: "Observa un procedimiento y nombra sus pasos.",
-        durationLabel: "5 min",
-        order: 1,
-      },
-      {
-        id: "ml-2",
-        missionId: "mis-1",
-        title: "Predice el resultado",
-        description: "Anticipa la salida de una secuencia corta.",
-        durationLabel: "5 min",
-        order: 2,
-      },
-      {
-        id: "ml-3",
-        missionId: "mis-2",
-        title: "Depura la ruta",
-        description: "Encuentra el error y sintetiza el principio.",
-        durationLabel: "6 min",
-        order: 1,
-      },
-    ],
-    steps: [
-      {
-        id: "st-1",
-        microLessonId: "ml-1",
-        title: "Observa el procedimiento",
-        type: "observe",
-        engineId: "media_player",
-        payload: {
-          kind: "video",
-          src: "https://example.com/demo/algoritmo-intro.mp4",
-          caption: "Un satélite sigue una lista de instrucciones.",
-        },
-        conceptIds: ["concept-algoritmo"],
-        order: 1,
-      },
-      {
-        id: "st-2",
-        microLessonId: "ml-1",
-        title: "Quiz rápido",
-        type: "challenge",
-        engineId: "quiz",
-        payload: {
-          prompt: "Un algoritmo es…",
-          options: [
-            { id: "a", label: "Una secuencia de pasos para resolver un problema" },
-            { id: "b", label: "Solo código en Python" },
-            { id: "c", label: "Un sensor del robot" },
-          ],
-          correctOptionId: "a",
-        },
-        conceptIds: ["concept-algoritmo"],
-        order: 2,
-      },
-      {
-        id: "st-3",
-        microLessonId: "ml-2",
-        title: "Predice la salida",
-        type: "predict",
-        engineId: "quiz",
-        payload: {
-          prompt: "Si el contador empieza en 0 y suma 2 tres veces, ¿qué valor queda?",
-          options: [
-            { id: "a", label: "2" },
-            { id: "b", label: "6" },
-            { id: "c", label: "3" },
-          ],
-          correctOptionId: "b",
-        },
-        conceptIds: ["concept-secuencia"],
-        order: 1,
-      },
-      {
-        id: "st-4",
-        microLessonId: "ml-2",
-        title: "Ajusta el parámetro",
-        type: "challenge",
-        engineId: "param_sandbox",
-        payload: {
-          label: "Velocidad de muestreo",
-          min: 1,
-          max: 10,
-          target: 5,
-        },
-        conceptIds: ["concept-parametro"],
-        order: 2,
-      },
-      {
-        id: "st-5",
-        microLessonId: "ml-3",
-        title: "Encuentra el fallo",
-        type: "debug",
-        engineId: "spot_error",
-        payload: {
-          stub: true,
-          prompt: "¿Cuál línea rompe la trayectoria?",
-        },
-        conceptIds: ["concept-debug"],
-        order: 1,
-      },
-      {
-        id: "st-6",
-        microLessonId: "ml-3",
-        title: "Optimiza el recorrido",
-        type: "optimize",
-        engineId: "param_sandbox",
-        payload: {
-          label: "Pasos máximos",
-          min: 3,
-          max: 12,
-          target: 4,
-        },
-        conceptIds: ["concept-optimizar"],
-        order: 2,
-        optional: true, // no bloquea completar la micro-lección
-      },
-      {
-        id: "st-7",
-        microLessonId: "ml-3",
-        title: "Principio clave",
-        type: "synthesize",
-        engineId: "media_player",
-        payload: {
-          principleCard: {
-            title: "Depurar antes de optimizar",
-            body: "Primero corrige la lógica; luego reduce costo o pasos.",
-          },
-        },
-        conceptIds: ["concept-debug", "concept-optimizar"],
-        order: 3,
-      },
-    ],
+    programs: content.programs,
+    missions: content.missions,
+    microLessons: content.microLessons,
+    steps: content.steps,
     enrollments: [
       {
         id: "e-1",

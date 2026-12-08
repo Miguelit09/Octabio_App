@@ -61,6 +61,12 @@ export interface MicroLesson {
   durationLabel?: string;
   order: number;
 }
+/** Tarjeta de principio en pasos `synthesize` (contrato editorial; sin colección KnowledgeCard aún). */
+export interface PrincipleCard {
+  title: string;
+  body: string;
+}
+
 export interface Step {
   id: string;
   microLessonId: string;
@@ -76,6 +82,8 @@ export interface Step {
    * Usar en pasos `optimize` (criterio del issue #2).
    */
   optional?: boolean;
+  /** Solo válido cuando `type` es `synthesize`. */
+  principleCard?: PrincipleCard;
 }
 
 export interface Enrollment {
