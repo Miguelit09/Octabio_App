@@ -136,7 +136,6 @@ export function renderAdminProgramForm(root: HTMLElement, programId?: string): v
 
   const { data } = store.getState();
   const existing = programId ? data.programs.find((p) => p.id === programId) : undefined;
-  const teachers = data.users.filter((u) => u.role === "docente" && u.active);
 
   const form = el("form", { className: "flex flex-col gap-4" });
   form.append(
@@ -165,12 +164,6 @@ export function renderAdminProgramForm(root: HTMLElement, programId?: string): v
       label: "Enfoque",
       value: existing?.focus ?? "",
     }),
-    selectField({
-      id: "teacherId",
-      label: "Docente",
-      value: existing?.teacherId,
-      options: teachers.map((t) => ({ value: t.id, label: t.name })),
-    }),
     checkboxField({
       id: "active",
       label: "Programa activo en catálogo",
@@ -190,7 +183,6 @@ export function renderAdminProgramForm(root: HTMLElement, programId?: string): v
     const coverLabel = (form.querySelector("#coverLabel") as HTMLInputElement).value.trim();
     const level = (form.querySelector("#level") as HTMLSelectElement).value as ProgramLevel;
     const focus = (form.querySelector("#focus") as HTMLInputElement).value.trim();
-    const teacherId = (form.querySelector("#teacherId") as HTMLSelectElement).value;
     if (!title || !description || !focus) {
       showToast("Título, descripción y enfoque son obligatorios.", "error");
       return;
@@ -202,7 +194,6 @@ export function renderAdminProgramForm(root: HTMLElement, programId?: string): v
       coverLabel: coverLabel || title.slice(0, 12),
       level,
       focus,
-      teacherId: teacherId || teachers[0]?.id || "u-doc",
       active: (form.querySelector("#active") as HTMLInputElement).checked,
     });
     showToast(existing ? "Programa actualizado." : "Programa creado.", "success");

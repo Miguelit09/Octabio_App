@@ -41,7 +41,6 @@ export interface Program {
   level: ProgramLevel;
   /** Enfoque temático (p. ej. algoritmia, aeroespacial). */
   focus: string;
-  teacherId: string;
   active: boolean;
   coverLabel: string;
 }

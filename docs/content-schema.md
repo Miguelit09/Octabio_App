@@ -34,9 +34,10 @@ Programa
 | `title`, `description` | string | Copy en español |
 | `level` | `"primaria"` \| `"secundaria"` | Solo en programa |
 | `focus` | string | p. ej. `algoritmia` |
-| `teacherId` | string | Usuario docente del seed/store |
 | `active` | boolean | Visible en catálogo si true |
 | `coverLabel` | string | Etiqueta corta de portada |
+
+El contenido editorial **no** se ata a usuarios: aprendizaje libre. Los docentes ven progreso vía grupos (`Group.teacherId`), no vía el programa.
 
 ### `missions/<id>.json`
 

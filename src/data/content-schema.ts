@@ -80,7 +80,6 @@ export const programFileSchema = z.object({
   description: z.string().min(1),
   level: programLevelSchema,
   focus: z.string().min(1),
-  teacherId: z.string().min(1),
   active: z.boolean(),
   coverLabel: z.string().min(1),
 });

@@ -13,7 +13,6 @@ const validProgram: ProgramFile = {
   description: "Programa de prueba",
   level: "secundaria",
   focus: "algoritmia",
-  teacherId: "u-doc",
   active: true,
   coverLabel: "Demo",
 };

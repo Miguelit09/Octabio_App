@@ -17,7 +17,8 @@ import type {
 } from "./types";
 
 // Bump: la forma de AppData cambió; evita mezclar Course/ContentItem viejos.
-const STORAGE_KEY = "octabio-demo-v2";
+// Bump: Program ya no lleva teacherId (contenido libre de usuarios).
+const STORAGE_KEY = "octabio-demo-v3";
 
 type Listener = () => void;
 
@@ -260,7 +261,6 @@ export const store = {
     description: string;
     level: ProgramLevel;
     focus: string;
-    teacherId: string;
     active: boolean;
     coverLabel: string;
   }): Program {
@@ -272,7 +272,6 @@ export const store = {
           p.description = input.description;
           p.level = input.level;
           p.focus = input.focus;
-          p.teacherId = input.teacherId;
           p.active = input.active;
           p.coverLabel = input.coverLabel;
         }
@@ -285,7 +284,6 @@ export const store = {
       description: input.description,
       level: input.level,
       focus: input.focus,
-      teacherId: input.teacherId,
       active: input.active,
       coverLabel: input.coverLabel || input.title.slice(0, 12),
     };

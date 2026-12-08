@@ -151,7 +151,6 @@ export function assembleProgramContent(
         description: program.description,
         level: program.level,
         focus: program.focus,
-        teacherId: program.teacherId,
         active: program.active,
         coverLabel: program.coverLabel,
       },

@@ -4,7 +4,6 @@
   "description": "Piensa como ingeniera/o: observa, predice y depuras algoritmos con retos aeroespaciales (sin kit físico).",
   "level": "secundaria",
   "focus": "algoritmia",
-  "teacherId": "u-doc",
   "active": true,
   "coverLabel": "Algoritmia"
 }
