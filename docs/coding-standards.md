@@ -48,6 +48,8 @@ Ruta de usuario: `#/app/catalogo` (español) · función: `renderCatalog` (ingl�
 **Regla:** ubicar código nuevo según la responsabilidad de cada carpeta. El mapa es **recomendado**, no un gate obligatorio: si una pieza no encaja, documentar el porqué en el PR/commit.
 
 ```
+content/
+└── programs/            # JSON editorial (Programa → Misión → Micro-lección → Paso); ver docs/content-schema.md
 src/
 ├── main.ts              # Arranque, registro de rutas, gate de auth
 ├── vite-env.d.ts
@@ -59,9 +61,13 @@ src/
 │   ├── types.ts         # Tipos e interfaces de dominio
 │   └── store.ts         # Estado, persistencia, API de mutación
 ├── data/
-│   └── seed.ts          # Datos iniciales de demostración
+│   ├── seed.ts          # Datos demo (usuarios, grupos, enrollments) + carga de content/
+│   ├── content-schema.ts
+│   ├── content-errors.ts
+│   ├── content-paths.ts
+│   └── content-loader.ts
 ├── components/          # UI reutilizable (botones, shell, formularios…)
-│   └── domain/          # Piezas ligadas a entidades (course-card, group-card)
+│   └── domain/          # Piezas ligadas a entidades (program-card, group-card)
 └── pages/
     ├── auth/
     ├── student/
@@ -198,13 +204,14 @@ const session = store.getSession();
 - Definir entidades en `src/state/types.ts`.
 - Toda lectura/escritura de datos de app pasa por `store` en `src/state/store.ts`.
 - **Prohibido** llamar `localStorage` desde `pages/` o `components/`.
-- Datos iniciales solo en `src/data/seed.ts`.
-- Clave de persistencia con prefijo de producto: `octabio-demo-v1`.
+- Datos demo de runtime (usuarios, grupos, enrollments, categorías) en `src/data/seed.ts`.
+- Contenido pedagógico canónico en `content/programs/**/*.json`, cargado y validado por `src/data/content-loader.ts` (Zod). Ver `docs/content-schema.md`.
+- Clave de persistencia con prefijo de producto: `octabio-demo-v3`.
 
 **Ejemplo:**
 
 ```ts
-const STORAGE_KEY = "octabio-demo-v1";
+const STORAGE_KEY = "octabio-demo-v3";
 
 function persist(): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));

@@ -377,6 +377,15 @@ export function renderClassroom(root: HTMLElement, programId: string): void {
 }
 
 function viewerPlaceholder(step: Step): HTMLElement {
+  if (step.principleCard) {
+    return surfaceCard({
+      children: [
+        el("p", { className: "label-caps mb-2" }, ["Principio"]),
+        el("h3", { className: "text-lg font-bold text-navy" }, [step.principleCard.title]),
+        el("p", { className: "mt-2 text-on-surface-variant" }, [step.principleCard.body]),
+      ],
+    });
+  }
   if (step.engineId === "media_player") {
     const caption = (step.payload as { caption?: string }).caption;
     return el("div", {

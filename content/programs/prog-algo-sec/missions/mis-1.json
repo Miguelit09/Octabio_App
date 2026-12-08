@@ -1,0 +1,87 @@
+{
+  "id": "mis-1",
+  "title": "Misión 1 — Señales del satélite",
+  "description": "Interpretar secuencias y detectar fallos en el flujo de control.",
+  "order": 1,
+  "microLessons": [
+    {
+      "id": "ml-1",
+      "title": "¿Qué es un algoritmo?",
+      "description": "Observa un procedimiento y nombra sus pasos.",
+      "durationLabel": "5 min",
+      "order": 1,
+      "steps": [
+        {
+          "id": "st-1",
+          "title": "Observa el procedimiento",
+          "type": "observe",
+          "engineId": "media_player",
+          "payload": {
+            "kind": "video",
+            "src": "https://example.com/demo/algoritmo-intro.mp4",
+            "caption": "Un satélite sigue una lista de instrucciones."
+          },
+          "conceptIds": ["concept-algoritmo"],
+          "order": 1
+        },
+        {
+          "id": "st-2",
+          "title": "Quiz rápido",
+          "type": "challenge",
+          "engineId": "quiz",
+          "payload": {
+            "prompt": "Un algoritmo es…",
+            "options": [
+              { "id": "a", "label": "Una secuencia de pasos para resolver un problema" },
+              { "id": "b", "label": "Solo código en Python" },
+              { "id": "c", "label": "Un sensor del robot" }
+            ],
+            "correctOptionId": "a"
+          },
+          "conceptIds": ["concept-algoritmo"],
+          "order": 2
+        }
+      ]
+    },
+    {
+      "id": "ml-2",
+      "title": "Predice el resultado",
+      "description": "Anticipa la salida de una secuencia corta.",
+      "durationLabel": "5 min",
+      "order": 2,
+      "steps": [
+        {
+          "id": "st-3",
+          "title": "Predice la salida",
+          "type": "predict",
+          "engineId": "quiz",
+          "payload": {
+            "prompt": "Si el contador empieza en 0 y suma 2 tres veces, ¿qué valor queda?",
+            "options": [
+              { "id": "a", "label": "2" },
+              { "id": "b", "label": "6" },
+              { "id": "c", "label": "3" }
+            ],
+            "correctOptionId": "b"
+          },
+          "conceptIds": ["concept-secuencia"],
+          "order": 1
+        },
+        {
+          "id": "st-4",
+          "title": "Ajusta el parámetro",
+          "type": "challenge",
+          "engineId": "param_sandbox",
+          "payload": {
+            "label": "Velocidad de muestreo",
+            "min": 1,
+            "max": 10,
+            "target": 5
+          },
+          "conceptIds": ["concept-parametro"],
+          "order": 2
+        }
+      ]
+    }
+  ]
+}

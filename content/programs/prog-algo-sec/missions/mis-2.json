@@ -1,0 +1,57 @@
+{
+  "id": "mis-2",
+  "title": "Misión 2 — Trayectoria segura",
+  "description": "Modelar decisiones y optimizar un recorrido (paso de optimizar opcional).",
+  "order": 2,
+  "microLessons": [
+    {
+      "id": "ml-3",
+      "title": "Depura la ruta",
+      "description": "Encuentra el error y sintetiza el principio.",
+      "durationLabel": "6 min",
+      "order": 1,
+      "steps": [
+        {
+          "id": "st-5",
+          "title": "Encuentra el fallo",
+          "type": "debug",
+          "engineId": "spot_error",
+          "payload": {
+            "stub": true,
+            "prompt": "¿Cuál línea rompe la trayectoria?"
+          },
+          "conceptIds": ["concept-debug"],
+          "order": 1
+        },
+        {
+          "id": "st-6",
+          "title": "Optimiza el recorrido",
+          "type": "optimize",
+          "engineId": "param_sandbox",
+          "payload": {
+            "label": "Pasos máximos",
+            "min": 3,
+            "max": 12,
+            "target": 4
+          },
+          "conceptIds": ["concept-optimizar"],
+          "order": 2,
+          "optional": true
+        },
+        {
+          "id": "st-7",
+          "title": "Principio clave",
+          "type": "synthesize",
+          "engineId": "media_player",
+          "payload": {},
+          "conceptIds": ["concept-debug", "concept-optimizar"],
+          "order": 3,
+          "principleCard": {
+            "title": "Depurar antes de optimizar",
+            "body": "Primero corrige la lógica; luego reduce costo o pasos."
+          }
+        }
+      ]
+    }
+  ]
+}
