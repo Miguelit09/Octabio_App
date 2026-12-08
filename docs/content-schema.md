@@ -65,7 +65,7 @@ Cada paso:
 | `id`, `title` | string | |
 | `type` | `observe` \| `predict` \| `challenge` \| `debug` \| `optimize` \| `synthesize` \| `media` | |
 | `engineId` | `quiz` \| `param_sandbox` \| `block_workspace` \| `spot_error` \| `media_player` | |
-| `payload` | objeto | Forma por motor: issue #4 |
+| `payload` | objeto | Forma por motor: [docs/engines.md](./engines.md) (issue #4) |
 | `conceptIds` | string[] | Preparación SRS |
 | `order` | int > 0 | |
 | `optional` | boolean? | p. ej. `optimize` no bloquea |
@@ -93,5 +93,5 @@ Cada paso:
 
 ## Fuera de este documento
 
-- Contrato fino de `payload` por motor → issue #4.
+- Contrato fino de `payload` por motor → [docs/engines.md](./engines.md) (issue #4).
 - Pipeline editorial IA → revisión → repo → issue #13.
