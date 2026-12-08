@@ -2,6 +2,8 @@
 
 Contrato del issue [#3](https://github.com/Miguelit09/Octabio_App/issues/3): la IA y el equipo editan JSON estructurado; la app valida al cargar. El formato de autoría **no** es HTML libre de lección (ni WebView de HTML generado): solo este schema + motores de la app.
 
+Los campos de texto editorial (`title`, `description`, `focus`, `coverLabel`, `durationLabel`, `principleCard.*`) se validan como **texto plano**: si contienen etiquetas HTML, la carga falla con path de campo accionable.
+
 ## Convención de carpetas
 
 ```text
@@ -85,9 +87,9 @@ Cada paso:
 
 ## Carga y validación
 
-- Código: `src/data/content-schema.ts` (Zod) + `src/data/content-loader.ts`.
+- Código: `src/data/content-schema.ts` (Zod; literales compartidos con `src/state/types.ts`) + `src/data/content-loader.ts` (+ `content-errors.ts`, `content-paths.ts`).
 - El seed (`createSeed`) arma `programs` / `missions` / `microLessons` / `steps` desde el loader.
-- Errores: `ContentValidationError` con lista `{ file, path, message }` (accionables para quien edita JSON).
+- Errores: `ContentValidationError` con lista `{ file, path, message }` (accionables: archivo JSON + path de campo; ids duplicados incluyen archivo y path).
 
 ## Fuera de este documento
 

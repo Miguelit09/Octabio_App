@@ -1,23 +1,28 @@
 export type Role = "estudiante" | "docente" | "admin";
 
-export type ProgramLevel = "primaria" | "secundaria";
+/** Fuente única de literales de dominio (Zod reutiliza estos tuples). */
+export const PROGRAM_LEVELS = ["primaria", "secundaria"] as const;
+export type ProgramLevel = (typeof PROGRAM_LEVELS)[number];
 
-export type StepType =
-  | "observe"
-  | "predict"
-  | "challenge"
-  | "debug"
-  | "optimize"
-  | "synthesize"
-  | "media";
+export const STEP_TYPES = [
+  "observe",
+  "predict",
+  "challenge",
+  "debug",
+  "optimize",
+  "synthesize",
+  "media",
+] as const;
+export type StepType = (typeof STEP_TYPES)[number];
 
-export type EngineId =
-  | "quiz"
-  | "param_sandbox"
-  | "block_workspace"
-  | "spot_error"
-  | "media_player";
-
+export const ENGINE_IDS = [
+  "quiz",
+  "param_sandbox",
+  "block_workspace",
+  "spot_error",
+  "media_player",
+] as const;
+export type EngineId = (typeof ENGINE_IDS)[number];
 
 export interface User {
   id: string;

@@ -1,29 +1,24 @@
 import type { MicroLesson, Mission, Program, Step } from "../state/types";
 import {
+  ContentValidationError,
+  normalizeContentPath,
+  zodIssuesToContentIssues,
+  type ContentIssue,
+} from "./content-errors";
+import {
+  missionIdFromMissionPath,
+  programIdFromMissionPath,
+  programIdFromProgramPath,
+} from "./content-paths";
+import {
   missionFileSchema,
   programFileSchema,
   type MissionFile,
   type ProgramFile,
 } from "./content-schema";
 
-export interface ContentIssue {
-  file: string;
-  path: string;
-  message: string;
-}
-
-export class ContentValidationError extends Error {
-  readonly issues: ContentIssue[];
-
-  constructor(issues: ContentIssue[]) {
-    const summary = issues
-      .map((i) => `${i.file} → ${i.path || "(root)"}: ${i.message}`)
-      .join("\n");
-    super(`Contenido JSON inválido:\n${summary}`);
-    this.name = "ContentValidationError";
-    this.issues = issues;
-  }
-}
+export type { ContentIssue } from "./content-errors";
+export { ContentValidationError } from "./content-errors";
 
 export interface ProgramContentTables {
   programs: Program[];
@@ -32,19 +27,45 @@ export interface ProgramContentTables {
   steps: Step[];
 }
 
-function normalizePath(filePath: string): string {
-  return filePath.replace(/\\/g, "/");
+/** Misión validada junto a su archivo de origen (errores accionables). */
+export interface SourcedMissionFile {
+  file: string;
+  data: MissionFile;
 }
 
-function zodIssuesToContentIssues(
-  file: string,
-  error: { issues: { path: PropertyKey[]; message: string }[] },
-): ContentIssue[] {
-  return error.issues.map((issue) => ({
-    file: normalizePath(file),
-    path: issue.path.map(String).join(".") || "(root)",
-    message: issue.message,
-  }));
+interface IdRef {
+  kind: "missions" | "microLessons" | "steps";
+  id: string;
+  file: string;
+  path: string;
+}
+
+function parseWithIdMatch<T>(opts: {
+  schema: { safeParse: (data: unknown) => { success: true; data: T } | { success: false; error: { issues: { path: PropertyKey[]; message: string }[] } } };
+  data: unknown;
+  filePath: string;
+  expectedId: string;
+  idMismatchMessage: string;
+}): T {
+  const parsed = opts.schema.safeParse(opts.data);
+  if (!parsed.success) {
+    throw new ContentValidationError(
+      zodIssuesToContentIssues(opts.filePath, parsed.error),
+    );
+  }
+
+  const data = parsed.data as T & { id: string };
+  if (data.id !== opts.expectedId) {
+    throw new ContentValidationError([
+      {
+        file: normalizeContentPath(opts.filePath),
+        path: "id",
+        message: opts.idMismatchMessage,
+      },
+    ]);
+  }
+
+  return parsed.data;
 }
 
 /** Valida `program.json` y exige que `id` coincida con la carpeta del programa. */
@@ -53,22 +74,13 @@ export function parseProgramFile(
   filePath: string,
   expectedProgramId: string,
 ): ProgramFile {
-  const parsed = programFileSchema.safeParse(data);
-  if (!parsed.success) {
-    throw new ContentValidationError(zodIssuesToContentIssues(filePath, parsed.error));
-  }
-
-  if (parsed.data.id !== expectedProgramId) {
-    throw new ContentValidationError([
-      {
-        file: normalizePath(filePath),
-        path: "id",
-        message: `debe coincidir con la carpeta del programa ("${expectedProgramId}")`,
-      },
-    ]);
-  }
-
-  return parsed.data;
+  return parseWithIdMatch({
+    schema: programFileSchema,
+    data,
+    filePath,
+    expectedId: expectedProgramId,
+    idMismatchMessage: `debe coincidir con la carpeta del programa ("${expectedProgramId}")`,
+  });
 }
 
 /** Valida un JSON de misión (con micro-lecciones y pasos anidados). */
@@ -77,28 +89,30 @@ export function parseMissionFile(
   filePath: string,
   expectedMissionId: string,
 ): MissionFile {
-  const parsed = missionFileSchema.safeParse(data);
-  if (!parsed.success) {
-    throw new ContentValidationError(zodIssuesToContentIssues(filePath, parsed.error));
-  }
-
-  if (parsed.data.id !== expectedMissionId) {
-    throw new ContentValidationError([
-      {
-        file: normalizePath(filePath),
-        path: "id",
-        message: `debe coincidir con el nombre del archivo ("${expectedMissionId}")`,
-      },
-    ]);
-  }
-
-  return parsed.data;
+  return parseWithIdMatch({
+    schema: missionFileSchema,
+    data,
+    filePath,
+    expectedId: expectedMissionId,
+    idMismatchMessage: `debe coincidir con el nombre del archivo ("${expectedMissionId}")`,
+  });
 }
 
 function flattenMission(
   programId: string,
-  missionFile: MissionFile,
-): Pick<ProgramContentTables, "missions" | "microLessons" | "steps"> {
+  sourced: SourcedMissionFile,
+): {
+  missions: Mission[];
+  microLessons: MicroLesson[];
+  steps: Step[];
+  idRefs: IdRef[];
+} {
+  const file = normalizeContentPath(sourced.file);
+  const missionFile = sourced.data;
+  const idRefs: IdRef[] = [
+    { kind: "missions", id: missionFile.id, file, path: "id" },
+  ];
+
   const mission: Mission = {
     id: missionFile.id,
     programId,
@@ -110,7 +124,14 @@ function flattenMission(
   const microLessons: MicroLesson[] = [];
   const steps: Step[] = [];
 
-  for (const ml of missionFile.microLessons) {
+  missionFile.microLessons.forEach((ml, mlIndex) => {
+    idRefs.push({
+      kind: "microLessons",
+      id: ml.id,
+      file,
+      path: `microLessons.${mlIndex}.id`,
+    });
+
     microLessons.push({
       id: ml.id,
       missionId: missionFile.id,
@@ -120,7 +141,14 @@ function flattenMission(
       order: ml.order,
     });
 
-    for (const step of ml.steps) {
+    ml.steps.forEach((step, stepIndex) => {
+      idRefs.push({
+        kind: "steps",
+        id: step.id,
+        file,
+        path: `microLessons.${mlIndex}.steps.${stepIndex}.id`,
+      });
+
       steps.push({
         id: step.id,
         microLessonId: ml.id,
@@ -133,15 +161,15 @@ function flattenMission(
         optional: step.optional,
         principleCard: step.principleCard,
       });
-    }
-  }
+    });
+  });
 
-  return { missions: [mission], microLessons, steps };
+  return { missions: [mission], microLessons, steps, idRefs };
 }
 
 export function assembleProgramContent(
   program: ProgramFile,
-  missionFiles: MissionFile[],
+  missionFiles: SourcedMissionFile[],
 ): ProgramContentTables {
   const tables: ProgramContentTables = {
     programs: [
@@ -160,88 +188,40 @@ export function assembleProgramContent(
     steps: [],
   };
 
-  for (const missionFile of missionFiles) {
-    const flat = flattenMission(program.id, missionFile);
+  const idRefs: IdRef[] = [];
+  for (const sourced of missionFiles) {
+    const flat = flattenMission(program.id, sourced);
     tables.missions.push(...flat.missions);
     tables.microLessons.push(...flat.microLessons);
     tables.steps.push(...flat.steps);
+    idRefs.push(...flat.idRefs);
   }
 
-  assertUniqueIds(tables);
+  assertUniqueIds(idRefs);
   return tables;
 }
 
-function assertUniqueIds(tables: ProgramContentTables): void {
+function assertUniqueIds(idRefs: IdRef[]): void {
+  const seen = new Map<string, IdRef>();
   const issues: ContentIssue[] = [];
 
-  function check(kind: string, ids: string[]): void {
-    const seen = new Set<string>();
-    for (const id of ids) {
-      if (seen.has(id)) {
-        issues.push({
-          file: `content/programs/${tables.programs[0]?.id ?? "?"}`,
-          path: kind,
-          message: `id duplicado: "${id}"`,
-        });
-      }
-      seen.add(id);
+  for (const ref of idRefs) {
+    const key = `${ref.kind}:${ref.id}`;
+    const first = seen.get(key);
+    if (first) {
+      issues.push({
+        file: ref.file,
+        path: ref.path,
+        message: `id duplicado "${ref.id}" (también en ${first.file} → ${first.path})`,
+      });
+    } else {
+      seen.set(key, ref);
     }
   }
-
-  check("missions", tables.missions.map((m) => m.id));
-  check("microLessons", tables.microLessons.map((m) => m.id));
-  check("steps", tables.steps.map((s) => s.id));
 
   if (issues.length > 0) {
     throw new ContentValidationError(issues);
   }
-}
-
-function programIdFromProgramPath(filePath: string): string {
-  const normalized = normalizePath(filePath);
-  const match = normalized.match(/content\/programs\/([^/]+)\/program\.json$/);
-  if (!match) {
-    throw new ContentValidationError([
-      {
-        file: normalized,
-        path: "(root)",
-        message: "ruta esperada: content/programs/<program-id>/program.json",
-      },
-    ]);
-  }
-  return match[1];
-}
-
-function missionIdFromMissionPath(filePath: string): string {
-  const normalized = normalizePath(filePath);
-  const match = normalized.match(
-    /content\/programs\/([^/]+)\/missions\/([^/]+)\.json$/,
-  );
-  if (!match) {
-    throw new ContentValidationError([
-      {
-        file: normalized,
-        path: "(root)",
-        message: "ruta esperada: content/programs/<program-id>/missions/<mission-id>.json",
-      },
-    ]);
-  }
-  return match[2];
-}
-
-function programIdFromMissionPath(filePath: string): string {
-  const normalized = normalizePath(filePath);
-  const match = normalized.match(/content\/programs\/([^/]+)\/missions\//);
-  if (!match) {
-    throw new ContentValidationError([
-      {
-        file: normalized,
-        path: "(root)",
-        message: "no se pudo inferir program-id desde la ruta de misión",
-      },
-    ]);
-  }
-  return match[1];
 }
 
 /**
@@ -299,9 +279,14 @@ export function loadAllPrograms(): ProgramContentTables {
       ]);
     }
 
-    const missionFiles = missionPaths.map((path) =>
-      parseMissionFile(missionModules[path], path, missionIdFromMissionPath(path)),
-    );
+    const missionFiles: SourcedMissionFile[] = missionPaths.map((path) => ({
+      file: path,
+      data: parseMissionFile(
+        missionModules[path],
+        path,
+        missionIdFromMissionPath(path),
+      ),
+    }));
 
     const tables = assembleProgramContent(program, missionFiles);
     merged.programs.push(...tables.programs);

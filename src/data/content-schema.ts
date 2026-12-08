@@ -1,36 +1,30 @@
 import { z } from "zod";
+import { ENGINE_IDS, PROGRAM_LEVELS, STEP_TYPES } from "../state/types";
 
 /** Schema editorial JSON (issue #3). Payloads por motor: validación profunda en #4. */
 
-export const programLevelSchema = z.enum(["primaria", "secundaria"]);
+/** Texto editorial: plano, sin etiquetas HTML (autoría = JSON + motores). */
+const HTML_TAG = /<[a-zA-Z!/?]/;
+export const plainTextSchema = z
+  .string()
+  .min(1)
+  .refine((value) => !HTML_TAG.test(value), {
+    message: "no se acepta HTML; usa texto plano (JSON + motores de la app)",
+  });
 
-export const stepTypeSchema = z.enum([
-  "observe",
-  "predict",
-  "challenge",
-  "debug",
-  "optimize",
-  "synthesize",
-  "media",
-]);
-
-export const engineIdSchema = z.enum([
-  "quiz",
-  "param_sandbox",
-  "block_workspace",
-  "spot_error",
-  "media_player",
-]);
+export const programLevelSchema = z.enum(PROGRAM_LEVELS);
+export const stepTypeSchema = z.enum(STEP_TYPES);
+export const engineIdSchema = z.enum(ENGINE_IDS);
 
 export const principleCardSchema = z.object({
-  title: z.string().min(1),
-  body: z.string().min(1),
+  title: plainTextSchema,
+  body: plainTextSchema,
 });
 
 export const stepFileSchema = z
   .object({
     id: z.string().min(1),
-    title: z.string().min(1),
+    title: plainTextSchema,
     type: stepTypeSchema,
     engineId: engineIdSchema,
     payload: z.record(z.string(), z.unknown()),
@@ -59,29 +53,29 @@ export const stepFileSchema = z
 
 export const microLessonFileSchema = z.object({
   id: z.string().min(1),
-  title: z.string().min(1),
-  description: z.string().min(1),
-  durationLabel: z.string().min(1).optional(),
+  title: plainTextSchema,
+  description: plainTextSchema,
+  durationLabel: plainTextSchema.optional(),
   order: z.number().int().positive(),
   steps: z.array(stepFileSchema).min(1),
 });
 
 export const missionFileSchema = z.object({
   id: z.string().min(1),
-  title: z.string().min(1),
-  description: z.string().min(1),
+  title: plainTextSchema,
+  description: plainTextSchema,
   order: z.number().int().positive(),
   microLessons: z.array(microLessonFileSchema).min(1),
 });
 
 export const programFileSchema = z.object({
   id: z.string().min(1),
-  title: z.string().min(1),
-  description: z.string().min(1),
+  title: plainTextSchema,
+  description: plainTextSchema,
   level: programLevelSchema,
-  focus: z.string().min(1),
+  focus: plainTextSchema,
   active: z.boolean(),
-  coverLabel: z.string().min(1),
+  coverLabel: plainTextSchema,
 });
 
 export type ProgramFile = z.infer<typeof programFileSchema>;

@@ -44,6 +44,15 @@ const validMission = {
   ],
 };
 
+const missionFile = "content/programs/prog-demo/missions/mis-1.json";
+
+function sourced(data: unknown) {
+  return {
+    file: missionFile,
+    data: parseMissionFile(data, missionFile, "mis-1"),
+  };
+}
+
 describe("parseProgramFile", () => {
   it("acepta un program.json válido cuyo id coincide con la carpeta", () => {
     const result = parseProgramFile(
@@ -77,16 +86,26 @@ describe("parseProgramFile", () => {
       parseProgramFile(validProgram, "content/programs/otro/program.json", "otro"),
     ).toThrow(ContentValidationError);
   });
+
+  it("rechaza HTML en campos de texto editorial", () => {
+    try {
+      parseProgramFile(
+        { ...validProgram, description: "<p>HTML libre</p>" },
+        "content/programs/prog-demo/program.json",
+        "prog-demo",
+      );
+      expect.unreachable("debía lanzar");
+    } catch (err) {
+      expect(err).toBeInstanceOf(ContentValidationError);
+      const issues = (err as ContentValidationError).issues;
+      expect(issues.some((i) => i.path === "description")).toBe(true);
+    }
+  });
 });
 
 describe("parseMissionFile", () => {
   it("acepta misión con pasos y aplanable vía assembleProgramContent", () => {
-    const mission = parseMissionFile(
-      validMission,
-      "content/programs/prog-demo/missions/mis-1.json",
-      "mis-1",
-    );
-    const tables = assembleProgramContent(validProgram, [mission]);
+    const tables = assembleProgramContent(validProgram, [sourced(validMission)]);
     expect(tables.missions).toHaveLength(1);
     expect(tables.missions[0].programId).toBe("prog-demo");
     expect(tables.microLessons[0].missionId).toBe("mis-1");
@@ -112,7 +131,7 @@ describe("parseMissionFile", () => {
     };
 
     try {
-      parseMissionFile(bad, "content/programs/prog-demo/missions/mis-1.json", "mis-1");
+      parseMissionFile(bad, missionFile, "mis-1");
       expect.unreachable("debía lanzar");
     } catch (err) {
       expect(err).toBeInstanceOf(ContentValidationError);
@@ -147,12 +166,7 @@ describe("parseMissionFile", () => {
       ],
     };
 
-    const mission = parseMissionFile(
-      withCard,
-      "content/programs/prog-demo/missions/mis-1.json",
-      "mis-1",
-    );
-    const tables = assembleProgramContent(validProgram, [mission]);
+    const tables = assembleProgramContent(validProgram, [sourced(withCard)]);
     expect(tables.steps[0].principleCard).toEqual(principleCard);
   });
 
@@ -175,18 +189,18 @@ describe("parseMissionFile", () => {
     };
 
     try {
-      parseMissionFile(bad, "content/programs/prog-demo/missions/mis-1.json", "mis-1");
+      parseMissionFile(bad, missionFile, "mis-1");
       expect.unreachable("debía lanzar");
     } catch (err) {
       expect(err).toBeInstanceOf(ContentValidationError);
       const issues = (err as ContentValidationError).issues;
-      expect(issues.some((i) => i.path.includes("payload") && i.path.includes("principleCard"))).toBe(
-        true,
-      );
+      expect(
+        issues.some((i) => i.path.includes("payload") && i.path.includes("principleCard")),
+      ).toBe(true);
     }
   });
 
-  it("detecta ids de paso duplicados al ensamblar", () => {
+  it("detecta ids de paso duplicados con archivo y path de campo", () => {
     const mission = parseMissionFile(
       {
         ...validMission,
@@ -203,12 +217,24 @@ describe("parseMissionFile", () => {
           },
         ],
       },
-      "content/programs/prog-demo/missions/mis-1.json",
+      missionFile,
       "mis-1",
     );
 
-    expect(() => assembleProgramContent(validProgram, [mission])).toThrow(
-      ContentValidationError,
-    );
+    try {
+      assembleProgramContent(validProgram, [{ file: missionFile, data: mission }]);
+      expect.unreachable("debía lanzar");
+    } catch (err) {
+      expect(err).toBeInstanceOf(ContentValidationError);
+      const issues = (err as ContentValidationError).issues;
+      expect(
+        issues.some(
+          (i) =>
+            i.file.includes("mis-1.json") &&
+            i.path.includes("steps") &&
+            i.path.endsWith(".id"),
+        ),
+      ).toBe(true);
+    }
   });
 });
