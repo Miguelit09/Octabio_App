@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title desc">
+  <title id="title">Trayectoria segura</title>
+  <desc id="desc">Diagrama demo: curva de trayectoria con zona segura y zona de riesgo.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#10263f"/>
+      <stop offset="100%" stop-color="#1a3f63"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg)"/>
+  <text x="32" y="48" fill="#e8f1ff" font-family="Segoe UI, sans-serif" font-size="22" font-weight="700">Trayectoria vs zona de riesgo</text>
+  <path d="M60 280 C180 260, 260 120, 420 90 S560 70, 600 60" fill="none" stroke="#7dd3a7" stroke-width="4"/>
+  <path d="M60 280 C200 250, 300 210, 420 200 S540 220, 600 240" fill="none" stroke="#f0a05a" stroke-width="3" stroke-dasharray="8 6"/>
+  <circle cx="420" cy="90" r="8" fill="#7dd3a7"/>
+  <circle cx="420" cy="200" r="8" fill="#f0a05a"/>
+  <g font-family="Segoe UI, sans-serif" font-size="14" fill="#d7e6f8">
+    <text x="32" y="330">Verde: ruta segura · Naranja: ruta con error de parámetro</text>
+  </g>
+</svg>
