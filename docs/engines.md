@@ -1,0 +1,45 @@
+# Contrato de motores interactivos
+
+Issue [#4](https://github.com/Miguelit09/Octabio_App/issues/4). Cada paso declara `engineId` + `payload`; la app resuelve un renderer vía `resolveEngine` (`src/engines/`).
+
+Los pasos **no** son HTML arbitrario de lección: solo estos motores.
+
+## Resultado de intento
+
+Tipo `EngineAttemptResult` (`src/engines/types.ts`):
+
+| `status` | Uso |
+| --- | --- |
+| `correct` | El alumno acertó (quiz, sandbox, …) |
+| `incorrect` | Fallo recuperable; se permiten reintentos |
+| `completed` | Actividad cerrada sin acierto/fallo (media, exploración) |
+
+Interfaz común `EngineRenderer`: `mount(host, { step, onResult })`.
+
+- **Montar** → `mount`
+- **Reportar resultado / completar** → `onResult` con `correct` | `incorrect` | `completed`
+
+El visor decide qué hacer con el progreso persistido (p. ej. botón «Marcar como completado»). Los stubs pueden montar sin emitir `onResult`.
+
+## Registro
+
+`engineRegistry`: mapa `engineId → renderer`.
+
+- Contenido editorial: Zod ya restringe `engineId` al enum conocido al cargar JSON.
+- Runtime: `resolveEngine(string)` ante un id desconocido (p. ej. cast o dato no validado) produce `{ ok: false, reason: "unknown_engine" }` y el visor muestra error sin crashear.
+
+## Payloads por motor
+
+Tipos canónicos en `src/engines/payloads.ts`.
+
+Los `read*Payload` son **tolerantes** en el motor (defaults seguros para no romper el UI). La validación estricta de autoría pertenece al loader/schema cuando se endurezca.
+
+| `engineId` | Estado MVP | Payload (campos) |
+| --- | --- | --- |
+| `quiz` | Implementado | `prompt`, `options[{ id, label }]`, `correctOptionId`, `feedbackCorrect?`, `feedbackIncorrect?` |
+| `param_sandbox` | Implementado | `label`, `min`, `max`, `target`, `step?` (incremento del range), `unit?` |
+| `media_player` | Implementado | `kind?` (`video` \| `pdf` \| `image`), `src?` (ruta `/content/...` o HTTPS), `caption?` |
+| `block_workspace` | Stub | `stub?` (marcador editorial), `prompt?` — UI placeholder |
+| `spot_error` | Stub | `stub?` (marcador editorial), `prompt?` — UI placeholder |
+
+Ampliaciones de comportamiento: issues #9 (`quiz`), #10 (`param_sandbox`), #11 (`media_player`).

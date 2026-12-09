@@ -66,6 +66,7 @@ src/
 │   ├── content-errors.ts
 │   ├── content-paths.ts
 │   └── content-loader.ts
+├── engines/             # Motores interactivos (engineId → renderer); ver docs/engines.md
 ├── components/          # UI reutilizable (botones, shell, formularios…)
 │   └── domain/          # Piezas ligadas a entidades (program-card, group-card)
 └── pages/

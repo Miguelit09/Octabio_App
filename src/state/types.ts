@@ -77,7 +77,7 @@ export interface Step {
   title: string;
   type: StepType;
   engineId: EngineId;
-  /** Payload JSON del motor (quiz, media, etc.); la forma concreta llega en issues de motores. */
+  /** Payload JSON del motor; formas tipadas en `src/engines/payloads.ts` / docs/engines.md. */
   payload: Record<string, unknown>;
   conceptIds: string[];
   order: number;

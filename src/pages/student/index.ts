@@ -5,6 +5,8 @@ import { progressLabeled } from "../../components/progress";
 import { shell, topBar } from "../../components/shell";
 import { showToast } from "../../components/toast";
 import { emptyState, pageTitle } from "../../components/ui";
+import type { EngineAttemptResult } from "../../engines";
+import { resolveEngine } from "../../engines";
 import { clear, el, engineLabel, stepTypeLabel } from "../../lib/dom";
 import { navigate } from "../../router";
 import { store } from "../../state/store";
@@ -376,7 +378,19 @@ export function renderClassroom(root: HTMLElement, programId: string): void {
   );
 }
 
-function viewerPlaceholder(step: Step): HTMLElement {
+function handleEngineResult(result: EngineAttemptResult): void {
+  if (result.status === "correct") {
+    showToast(result.feedback ?? "¡Correcto!", "success");
+    return;
+  }
+  if (result.status === "incorrect") {
+    showToast(result.feedback ?? "Incorrecto. Puedes intentarlo de nuevo.", "error");
+    return;
+  }
+  showToast(result.feedback ?? "Actividad completada.", "success");
+}
+
+function mountStepEngine(step: Step): HTMLElement {
   if (step.principleCard) {
     return surfaceCard({
       children: [
@@ -386,41 +400,28 @@ function viewerPlaceholder(step: Step): HTMLElement {
       ],
     });
   }
-  if (step.engineId === "media_player") {
-    const caption = (step.payload as { caption?: string }).caption;
-    return el("div", {
-      className:
-        "flex aspect-video items-center justify-center rounded-xl bg-navy text-on-primary",
-    }, [
-      el("div", { className: "text-center p-4" }, [
-        el("p", { className: "text-3xl" }, ["▶"]),
-        el("p", { className: "mt-2 text-sm opacity-80" }, [
-          caption ?? "Vista previa de multimedia",
-        ]),
-      ]),
-    ]);
+
+  const host = el("div");
+  const resolved = resolveEngine(step.engineId);
+  if (!resolved.ok) {
+    host.append(
+      surfaceCard({
+        children: [
+          el("p", { className: "font-bold text-error" }, ["Motor no disponible"]),
+          el("p", { className: "mt-2 text-sm text-on-surface-variant" }, [
+            `No hay un renderer registrado para «${resolved.engineId}».`,
+          ]),
+        ],
+      }),
+    );
+    return host;
   }
-  if (step.engineId === "quiz") {
-    const prompt = (step.payload as { prompt?: string }).prompt;
-    return surfaceCard({
-      children: [
-        el("p", { className: "font-bold text-navy" }, ["Cuestionario (prototipo)"]),
-        el("p", { className: "mt-2 text-sm text-on-surface-variant" }, [
-          prompt ?? step.title,
-        ]),
-      ],
-    });
-  }
-  return surfaceCard({
-    children: [
-      el("p", { className: "font-bold text-navy" }, [engineLabel(step.engineId)]),
-      el("p", { className: "mt-2 text-sm text-on-surface-variant" }, [
-        step.optional
-          ? "Paso opcional — no bloquea la micro-lección."
-          : "Vista previa del motor (implementación en issues posteriores).",
-      ]),
-    ],
+
+  resolved.renderer.mount(host, {
+    step,
+    onResult: handleEngineResult,
   });
+  return host;
 }
 
 export function renderStepViewer(
@@ -490,7 +491,7 @@ export function renderStepViewer(
             ? "Paso opcional — puedes completarlo, pero no es requisito."
             : `Actividad: ${engineLabel(step.engineId)}`,
         ]),
-        viewerPlaceholder(step),
+        mountStepEngine(step),
         complete,
       ],
     }),
