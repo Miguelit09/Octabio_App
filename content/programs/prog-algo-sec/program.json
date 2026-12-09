@@ -1,9 +1,9 @@
 {
   "id": "prog-algo-sec",
   "title": "Algoritmia en órbita",
-  "description": "Piensa como ingeniera/o: observa, predice y depuras algoritmos con retos aeroespaciales (sin kit físico).",
+  "description": "Misión corta de secundaria: observa un despegue, predice trayectorias y depura el plan de vuelo con algoritmos (sin kit físico).",
   "level": "secundaria",
   "focus": "algoritmia",
   "active": true,
-  "coverLabel": "Algoritmia"
+  "coverLabel": "Despegue"
 }

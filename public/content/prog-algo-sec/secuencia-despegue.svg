@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title desc">
+  <title id="title">Secuencia de despegue</title>
+  <desc id="desc">Diagrama demo: lista de verificación de pasos ordenados para un despegue seguro.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0b1f3a"/>
+      <stop offset="100%" stop-color="#1e4d7b"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#sky)"/>
+  <text x="32" y="48" fill="#e8f1ff" font-family="Segoe UI, sans-serif" font-size="22" font-weight="700">Lista de verificación</text>
+  <g font-family="Segoe UI, sans-serif" font-size="16" fill="#d7e6f8">
+    <rect x="32" y="80" width="280" height="48" rx="10" fill="#244a73"/>
+    <text x="52" y="110">1. Verificar sensores</text>
+    <rect x="32" y="144" width="280" height="48" rx="10" fill="#244a73"/>
+    <text x="52" y="174">2. Calcular impulso</text>
+    <rect x="32" y="208" width="280" height="48" rx="10" fill="#244a73"/>
+    <text x="52" y="238">3. Confirmar trayectoria</text>
+    <rect x="32" y="272" width="280" height="48" rx="10" fill="#2f6b4f"/>
+    <text x="52" y="302">4. Ejecutar despegue</text>
+  </g>
+  <g transform="translate(420 90)">
+    <rect x="40" y="120" width="70" height="110" rx="12" fill="#c9d6e8"/>
+    <polygon points="75,20 40,120 110,120" fill="#f2f6fb"/>
+    <rect x="68" y="230" width="14" height="40" fill="#f0a05a"/>
+    <ellipse cx="75" cy="280" rx="28" ry="10" fill="#f6c28b" opacity="0.85"/>
+  </g>
+</svg>
