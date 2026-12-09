@@ -1,6 +1,7 @@
 import { button } from "../components/buttons";
 import { surfaceCard } from "../components/cards";
 import { el } from "../lib/dom";
+import { createAttemptStatusRegion, reportAttempt } from "./attempt-ui";
 import { readQuizPayload } from "./payloads";
 import type { EngineRenderer } from "./types";
 
@@ -8,7 +9,7 @@ export const quizEngine: EngineRenderer = {
   mount(host, ctx) {
     const payload = readQuizPayload(ctx.step.payload);
     let selectedId: string | null = null;
-    let statusEl: HTMLElement | null = null;
+    const statusEl = createAttemptStatusRegion();
 
     const optionsHost = el("div", {
       className: "mt-4 flex flex-col gap-2",
@@ -48,7 +49,7 @@ export const quizEngine: EngineRenderer = {
       className: "mt-4",
       onClick: () => {
         if (!selectedId) {
-          statusEl!.replaceChildren(
+          statusEl.replaceChildren(
             el("p", { className: "text-sm text-on-surface-variant" }, [
               "Elige una opción antes de comprobar.",
             ]),
@@ -57,30 +58,22 @@ export const quizEngine: EngineRenderer = {
         }
         const correct = selectedId === payload.correctOptionId;
         if (correct) {
-          statusEl!.replaceChildren(
-            el("p", { className: "text-sm font-medium text-success" }, [
-              payload.feedbackCorrect ?? "Respuesta correcta.",
-            ]),
+          reportAttempt(
+            statusEl,
+            ctx.onResult,
+            { status: "correct", feedback: payload.feedbackCorrect },
+            payload.feedbackCorrect ?? "Respuesta correcta.",
           );
-          ctx.onResult({
-            status: "correct",
-            feedback: payload.feedbackCorrect,
-          });
         } else {
-          statusEl!.replaceChildren(
-            el("p", { className: "text-sm font-medium text-error" }, [
-              payload.feedbackIncorrect ?? "Respuesta incorrecta. Intenta de nuevo.",
-            ]),
+          reportAttempt(
+            statusEl,
+            ctx.onResult,
+            { status: "incorrect", feedback: payload.feedbackIncorrect },
+            payload.feedbackIncorrect ?? "Respuesta incorrecta. Intenta de nuevo.",
           );
-          ctx.onResult({
-            status: "incorrect",
-            feedback: payload.feedbackIncorrect,
-          });
         }
       },
     });
-
-    statusEl = el("div", { className: "mt-3", "aria-live": "polite" });
 
     host.replaceChildren(
       surfaceCard({

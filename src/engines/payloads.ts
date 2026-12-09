@@ -24,6 +24,7 @@ export interface ParamSandboxPayload {
   max: number;
   /** Valor que cuenta como éxito cuando el alumno lo alcanza. */
   target: number;
+  /** Incremento del control (atributo HTML `step` del range). */
   step?: number;
   unit?: string;
 }
@@ -37,25 +38,17 @@ export interface MediaPlayerPayload {
   caption?: string;
 }
 
-/** Stub `block_workspace` — sin lógica de bloques en el MVP. */
-export interface BlockWorkspacePayload {
+/**
+ * Payload compartido de stubs MVP.
+ * `stub` es marcador editorial en el JSON; la UI de stub no lo ramifica.
+ */
+export interface StubPayload {
   stub?: boolean;
   prompt?: string;
 }
 
-/** Stub `spot_error` — sin detección real de error en el MVP. */
-export interface SpotErrorPayload {
-  stub?: boolean;
-  prompt?: string;
-}
-
-export type EnginePayloadById = {
-  quiz: QuizPayload;
-  param_sandbox: ParamSandboxPayload;
-  media_player: MediaPlayerPayload;
-  block_workspace: BlockWorkspacePayload;
-  spot_error: SpotErrorPayload;
-};
+export type BlockWorkspacePayload = StubPayload;
+export type SpotErrorPayload = StubPayload;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -73,7 +66,10 @@ function asBoolean(value: unknown): boolean | undefined {
   return typeof value === "boolean" ? value : undefined;
 }
 
-/** Interpreta payload de quiz; campos ausentes → defaults seguros para no romper el visor. */
+/**
+ * Interpreta payload de quiz.
+ * Campos ausentes → defaults tolerantes (el visor no crashea; validación estricta → loader/Zod).
+ */
 export function readQuizPayload(raw: Record<string, unknown>): QuizPayload {
   const optionsRaw = Array.isArray(raw.options) ? raw.options : [];
   const options: QuizOption[] = optionsRaw.flatMap((item) => {
@@ -116,9 +112,7 @@ export function readMediaPlayerPayload(raw: Record<string, unknown>): MediaPlaye
   };
 }
 
-export function readStubPayload(
-  raw: Record<string, unknown>,
-): BlockWorkspacePayload & SpotErrorPayload {
+export function readStubPayload(raw: Record<string, unknown>): StubPayload {
   return {
     stub: asBoolean(raw.stub) ?? true,
     prompt: asString(raw.prompt),

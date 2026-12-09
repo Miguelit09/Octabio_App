@@ -401,7 +401,7 @@ function mountStepEngine(step: Step): HTMLElement {
     });
   }
 
-  const host = el("div", { className: "engine-host" });
+  const host = el("div");
   const resolved = resolveEngine(step.engineId);
   if (!resolved.ok) {
     host.append(
