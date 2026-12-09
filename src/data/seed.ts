@@ -90,24 +90,28 @@ export function createSeed(): AppData {
         userId: "u-est",
         programId: "prog-algo-sec",
         completedStepIds: ["st-1", "st-2"],
+        stepAttempts: [],
       },
       {
         id: "e-2",
         userId: "u-est-2",
         programId: "prog-algo-sec",
         completedStepIds: ["st-1"],
+        stepAttempts: [],
       },
       {
         id: "e-3",
         userId: "u-est-3",
         programId: "prog-algo-sec",
         completedStepIds: ["st-1", "st-2", "st-3"],
+        stepAttempts: [],
       },
       {
         id: "e-4",
         userId: "u-est-4",
         programId: "prog-algo-sec",
         completedStepIds: [],
+        stepAttempts: [],
       },
     ],
     groups: [

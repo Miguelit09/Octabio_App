@@ -9,16 +9,19 @@ import {
 import type {
   AppData,
   AppState,
+  AttemptOutcome,
   Program,
   ProgramLevel,
   Role,
   SessionUser,
+  StepAttempt,
   User,
 } from "./types";
 
 // Bump: la forma de AppData cambió; evita mezclar Course/ContentItem viejos.
 // Bump: Program ya no lleva teacherId (contenido libre de usuarios).
-const STORAGE_KEY = "octabio-demo-v3";
+// Bump: Enrollment.stepAttempts (telemetría SRS prep, issue #6).
+const STORAGE_KEY = "octabio-demo-v4";
 
 type Listener = () => void;
 
@@ -28,6 +31,14 @@ function uid(prefix: string): string {
 
 function cloneSeed(): AppData {
   return structuredClone(createSeed());
+}
+
+function normalizeEnrollmentAttempts(data: AppData): void {
+  for (const enrollment of data.enrollments) {
+    if (!Array.isArray(enrollment.stepAttempts)) {
+      enrollment.stepAttempts = [];
+    }
+  }
 }
 
 function loadState(): AppState {
@@ -41,6 +52,7 @@ function loadState(): AppState {
     if (!parsed?.data?.users || !Array.isArray(parsed.data.programs)) {
       return { data: cloneSeed(), sessionUserId: null };
     }
+    normalizeEnrollmentAttempts(parsed.data);
     return parsed;
   } catch {
     return { data: cloneSeed(), sessionUserId: null };
@@ -188,9 +200,55 @@ export const store = {
         userId: session.id,
         programId,
         completedStepIds: [],
+        stepAttempts: [],
       });
     });
     return { ok: true };
+  },
+
+  /**
+   * Registra un intento evaluable (`correct` | `incorrect`) para el paso.
+   * No altera `completedStepIds`; los reintentos son ilimitados.
+   */
+  recordStepAttempt(
+    programId: string,
+    stepId: string,
+    outcome: AttemptOutcome,
+  ): { ok: true; attempt: StepAttempt } | { ok: false; error: string } {
+    const session = store.getSession();
+    if (!session) return { ok: false, error: "Sin sesión." };
+    const enrollment = state.data.enrollments.find(
+      (e) => e.userId === session.id && e.programId === programId,
+    );
+    if (!enrollment) {
+      return { ok: false, error: "No estás inscrito en este programa." };
+    }
+    const step = state.data.steps.find((s) => s.id === stepId);
+    if (!step) return { ok: false, error: "Paso no encontrado." };
+
+    const priorForStep = enrollment.stepAttempts.filter((a) => a.stepId === stepId);
+    const attempt: StepAttempt = {
+      stepId,
+      timestamp: new Date().toISOString(),
+      outcome,
+      attemptNumber: priorForStep.length + 1,
+    };
+
+    setData((d) => {
+      const e = d.enrollments.find((x) => x.id === enrollment.id);
+      if (e) e.stepAttempts.push(attempt);
+    });
+    return { ok: true, attempt };
+  },
+
+  /** Historial de intentos de un paso (o de toda la inscripción si no hay stepId). */
+  stepAttemptsFor(userId: string, programId: string, stepId?: string): StepAttempt[] {
+    const enrollment = state.data.enrollments.find(
+      (e) => e.userId === userId && e.programId === programId,
+    );
+    if (!enrollment) return [];
+    if (!stepId) return [...enrollment.stepAttempts];
+    return enrollment.stepAttempts.filter((a) => a.stepId === stepId);
   },
 
   completeStep(

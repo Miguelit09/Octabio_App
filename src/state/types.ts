@@ -90,11 +90,29 @@ export interface Step {
   principleCard?: PrincipleCard;
 }
 
+/** Resultado evaluable de un intento (no incluye cierre `completed` de media). */
+export type AttemptOutcome = "correct" | "incorrect";
+
+/**
+ * Telemetría de intento por paso (preparación SRS V1.1).
+ * Completar el paso no borra estos registros.
+ */
+export interface StepAttempt {
+  stepId: string;
+  /** ISO-8601 */
+  timestamp: string;
+  outcome: AttemptOutcome;
+  /** 1-based, ilimitados reintentos por paso dentro de la inscripción. */
+  attemptNumber: number;
+}
+
 export interface Enrollment {
   id: string;
   userId: string;
   programId: string;
   completedStepIds: string[];
+  /** Historial de intentos; sobrevive a `completeStep`. */
+  stepAttempts: StepAttempt[];
 }
 export interface Group {
   id: string;

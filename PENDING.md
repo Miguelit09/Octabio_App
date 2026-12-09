@@ -12,6 +12,7 @@ Fuera del prototipo actual (sprint 1).
 
 ## Funcionalidad
 
+- **SRS runtime (“Entrenamiento de vuelo” / cola de repaso) = V1.1** — en V1.0 ya hay `conceptIds` en pasos y telemetría de intentos en el store; falta algoritmo de espaciado, cola y UI de mantenimiento de base
 - Export CSV/PDF real de reportes
 - Reportes con agregaciones vivas más ricas
 - Media real en visores (video/PDF hospedados)
