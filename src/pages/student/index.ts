@@ -385,6 +385,7 @@ export function renderClassroom(root: HTMLElement, programId: string): void {
                       ? "No bloquea el cierre de la micro-lección"
                       : undefined,
                   borderSuccess: Boolean(done),
+                  className: unlocked ? undefined : "opacity-70",
                   trailing: el("span", {
                     className: `shrink-0 rounded-full px-2 py-1 text-xs font-bold ${
                       done
@@ -394,16 +395,10 @@ export function renderClassroom(root: HTMLElement, programId: string): void {
                           : "bg-surface-high text-on-surface-variant/70"
                     }`,
                   }, [done ? "Hecho" : unlocked ? "Pendiente" : "Bloqueado"]),
-                  onClick: () => {
-                    if (!unlocked) {
-                      showToast(
-                        "No puedes saltar adelante: completa el paso obligatorio anterior.",
-                        "error",
-                      );
-                      return;
-                    }
-                    navigate(`#/app/paso/${programId}/${step.id}`);
-                  },
+                  // Sin onClick si está bloqueado: no es botón (a11y) y no permite salto.
+                  onClick: unlocked
+                    ? () => navigate(`#/app/paso/${programId}/${step.id}`)
+                    : undefined,
                 });
               }),
             ),
@@ -486,20 +481,24 @@ function mountStepEngine(
   const onResult = (result: EngineAttemptResult) =>
     handleEngineResult(programId, step, result, onSatisfied);
 
+  const wrap = el("div", { className: "flex flex-col gap-4" });
+
   if (step.principleCard) {
-    return surfaceCard({
-      children: [
-        el("p", { className: "label-caps mb-2" }, ["Principio"]),
-        el("h3", { className: "text-lg font-bold text-navy" }, [step.principleCard.title]),
-        el("p", { className: "mt-2 text-on-surface-variant" }, [step.principleCard.body]),
-        button({
-          variant: "secondary",
-          label: "Entendido",
-          className: "mt-4",
-          onClick: () => onResult({ status: "completed" }),
-        }),
-      ],
-    });
+    wrap.append(
+      surfaceCard({
+        children: [
+          el("p", { className: "label-caps mb-2" }, ["Principio"]),
+          el("h3", { className: "text-lg font-bold text-navy" }, [step.principleCard.title]),
+          el("p", { className: "mt-2 text-on-surface-variant" }, [step.principleCard.body]),
+          button({
+            variant: "secondary",
+            label: "Entendido",
+            className: "mt-4",
+            onClick: () => onResult({ status: "completed" }),
+          }),
+        ],
+      }),
+    );
   }
 
   const host = el("div");
@@ -515,11 +514,11 @@ function mountStepEngine(
         ],
       }),
     );
-    return host;
+  } else {
+    resolved.renderer.mount(host, { step, onResult });
   }
-
-  resolved.renderer.mount(host, { step, onResult });
-  return host;
+  wrap.append(host);
+  return wrap;
 }
 
 export function renderStepViewer(
