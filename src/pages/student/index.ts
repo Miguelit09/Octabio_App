@@ -27,6 +27,13 @@ function homeFallback(role: string): string {
   return "#/login";
 }
 
+/** Continuación: primer paso requerido pendiente, o el aula si el programa ya está al día. */
+function continueProgramHref(userId: string, programId: string): string {
+  const pending = store.nextPendingStep(userId, programId);
+  if (pending) return `#/app/paso/${programId}/${pending.step.id}`;
+  return `#/app/aula/${programId}`;
+}
+
 export function renderStudentHome(root: HTMLElement): void {
   clear(root);
   const session = requireStudent();
@@ -59,7 +66,7 @@ export function renderStudentHome(root: HTMLElement): void {
       programCard({
         program: continueProgram,
         percent: pct,
-        onClick: () => navigate(`#/app/aula/${continueProgram.id}`),
+        onClick: () => navigate(continueProgramHref(session.id, continueProgram.id)),
       }),
     ]);
     children.push(cont);
@@ -168,9 +175,11 @@ export function renderCatalog(root: HTMLElement, query: Record<string, string>):
   } else {
     const list = el("div", { className: "flex flex-col gap-3" });
     for (const program of programs) {
+      const enrolled = store.isEnrolled(session.id, program.id);
       list.append(
         programCard({
           program,
+          percent: enrolled ? store.programProgress(session.id, program.id) : undefined,
           onClick: () => navigate(`#/app/programa/${program.id}`),
         }),
       );
@@ -216,7 +225,7 @@ export function renderProgramDetail(root: HTMLElement, programId: string): void 
             return;
           }
           showToast("Inscripción confirmada.", "success");
-          navigate(`#/app/aula/${programId}`);
+          navigate(continueProgramHref(session.id, programId));
         },
       }),
     );
@@ -238,7 +247,7 @@ export function renderProgramDetail(root: HTMLElement, programId: string): void 
             el("p", { className: "mt-2 text-on-surface-variant" }, [program.description]),
           ],
         }),
-        el("p", { className: "label-caps mb-2" }, ["Temario"]),
+        el("p", { className: "label-caps mb-2" }, ["Misiones"]),
         el(
           "div",
           { className: "flex flex-col gap-4" },
@@ -291,12 +300,25 @@ export function renderClassroom(root: HTMLElement, programId: string): void {
   const pct = store.programProgress(session.id, programId);
   const hasSteps = outline.some((b) => b.microLessons.some((ml) => ml.steps.length > 0));
 
+  const pending = store.nextPendingStep(session.id, programId);
   const children: HTMLElement[] = [
     pageTitle(program.title, "Aula del programa"),
     el("div", { className: "mb-4" }, [
       progressLabeled({ label: "Avance del programa", percent: pct, success: pct === 100 }),
     ]),
   ];
+
+  if (pending) {
+    children.push(
+      el("div", { className: "mb-4" }, [
+        button({
+          variant: "primary",
+          label: "Continuar micro-lección",
+          onClick: () => navigate(continueProgramHref(session.id, programId)),
+        }),
+      ]),
+    );
+  }
 
   if (!hasSteps) {
     children.push(

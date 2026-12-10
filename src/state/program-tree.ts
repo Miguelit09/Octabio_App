@@ -10,6 +10,13 @@ export interface MissionBranch {
   microLessons: MicroLessonBranch[];
 }
 
+/** Siguiente paso requerido incompleto (y su micro-lección/misión) en orden del programa. */
+export interface PendingStepRef {
+  mission: Mission;
+  microLesson: MicroLesson;
+  step: Step;
+}
+
 /** Jerarquía ordenada de un programa (misiones → micro-lecciones → pasos). */
 export function programOutline(data: AppData, programId: string): MissionBranch[] {
   return data.missions
@@ -57,4 +64,27 @@ export function requiredStepIdsInProgram(data: AppData, programId: string): stri
       ml.steps.filter((s) => !s.optional).map((s) => s.id),
     ),
   );
+}
+
+/**
+ * Primera micro-lección pendiente vía su primer paso requerido incompleto.
+ * Los pasos `optional` no cuentan para la continuación.
+ */
+export function nextPendingStep(
+  data: AppData,
+  programId: string,
+  completedStepIds: string[],
+): PendingStepRef | null {
+  const completed = new Set(completedStepIds);
+  for (const { mission, microLessons } of programOutline(data, programId)) {
+    for (const { microLesson, steps } of microLessons) {
+      for (const step of steps) {
+        if (step.optional) continue;
+        if (!completed.has(step.id)) {
+          return { mission, microLesson, step };
+        }
+      }
+    }
+  }
+  return null;
 }
