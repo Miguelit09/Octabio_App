@@ -378,7 +378,19 @@ export function renderClassroom(root: HTMLElement, programId: string): void {
   );
 }
 
-function handleEngineResult(result: EngineAttemptResult): void {
+function handleEngineResult(
+  programId: string,
+  stepId: string,
+  result: EngineAttemptResult,
+): void {
+  if (result.status === "correct" || result.status === "incorrect") {
+    const recorded = store.recordStepAttempt(programId, stepId, result.status);
+    if (!recorded.ok) {
+      showToast(recorded.error, "error");
+      return;
+    }
+  }
+
   if (result.status === "correct") {
     showToast(result.feedback ?? "¡Correcto!", "success");
     return;
@@ -390,7 +402,7 @@ function handleEngineResult(result: EngineAttemptResult): void {
   showToast(result.feedback ?? "Actividad completada.", "success");
 }
 
-function mountStepEngine(step: Step): HTMLElement {
+function mountStepEngine(programId: string, step: Step): HTMLElement {
   if (step.principleCard) {
     return surfaceCard({
       children: [
@@ -419,7 +431,7 @@ function mountStepEngine(step: Step): HTMLElement {
 
   resolved.renderer.mount(host, {
     step,
-    onResult: handleEngineResult,
+    onResult: (result) => handleEngineResult(programId, step.id, result),
   });
   return host;
 }
@@ -491,7 +503,7 @@ export function renderStepViewer(
             ? "Paso opcional — puedes completarlo, pero no es requisito."
             : `Actividad: ${engineLabel(step.engineId)}`,
         ]),
-        mountStepEngine(step),
+        mountStepEngine(programId, step),
         complete,
       ],
     }),

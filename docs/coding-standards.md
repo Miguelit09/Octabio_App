@@ -207,12 +207,12 @@ const session = store.getSession();
 - **Prohibido** llamar `localStorage` desde `pages/` o `components/`.
 - Datos demo de runtime (usuarios, grupos, enrollments, categorías) en `src/data/seed.ts`.
 - Contenido pedagógico canónico en `content/programs/**/*.json`, cargado y validado por `src/data/content-loader.ts` (Zod). Ver `docs/content-schema.md`.
-- Clave de persistencia con prefijo de producto: `octabio-demo-v3`.
+- Clave de persistencia con prefijo de producto: `octabio-demo-v4`.
 
 **Ejemplo:**
 
 ```ts
-const STORAGE_KEY = "octabio-demo-v3";
+const STORAGE_KEY = "octabio-demo-v4";
 
 function persist(): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
