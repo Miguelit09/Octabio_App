@@ -1,11 +1,13 @@
 import { createSeed } from "../data/seed";
 import {
+  nextPendingStep as findNextPendingStep,
   programOutline as buildProgramOutline,
   requiredStepIdsInMicroLesson,
   requiredStepIdsInMission,
   requiredStepIdsInProgram,
   stepsForProgram as buildStepsForProgram,
 } from "./program-tree";
+import type { PendingStepRef } from "./program-tree";
 import type {
   AppData,
   AppState,
@@ -303,6 +305,15 @@ export const store = {
   ): number {
     return percentDone(
       requiredStepIdsInMicroLesson(state.data, microLessonId),
+      completedIdsFor(userId, programId),
+    );
+  },
+
+  /** Siguiente paso requerido incompleto del programa inscrito (continuación). */
+  nextPendingStep(userId: string, programId: string): PendingStepRef | null {
+    return findNextPendingStep(
+      state.data,
+      programId,
       completedIdsFor(userId, programId),
     );
   },
