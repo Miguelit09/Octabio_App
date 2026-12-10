@@ -10,6 +10,7 @@ export const blockWorkspaceEngine: EngineRenderer = {
       defaultPrompt:
         "Este motor mostrará un workspace de bloques. Por ahora es un marcador de posición.",
       payload: readStubPayload(ctx.step.payload),
+      onResult: ctx.onResult,
     });
   },
 };

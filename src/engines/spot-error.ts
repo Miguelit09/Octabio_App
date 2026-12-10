@@ -10,6 +10,7 @@ export const spotErrorEngine: EngineRenderer = {
       defaultPrompt:
         "Este motor pedirá señalar el fallo. Por ahora es un marcador de posición.",
       payload: readStubPayload(ctx.step.payload),
+      onResult: ctx.onResult,
     });
   },
 };
