@@ -168,6 +168,15 @@ describe("readMediaPlayerPayload", () => {
     expect(payload.src).toBe("https://example.com/demo.mp4");
   });
 
+  it("acepta src local bajo /content/", () => {
+    expect(
+      readMediaPlayerPayload({
+        kind: "image",
+        src: "/content/prog/demo.svg",
+      }).src,
+    ).toBe("/content/prog/demo.svg");
+  });
+
   it("ignora kind desconocido", () => {
     expect(readMediaPlayerPayload({ kind: "flash" }).kind).toBeUndefined();
   });

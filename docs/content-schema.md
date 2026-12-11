@@ -15,7 +15,23 @@ content/programs/<program-id>/
 
 - `<program-id>` debe coincidir con `program.json` → `id`.
 - Cada `<mission-id>.json` debe coincidir con el campo `id` de la misión.
-- Media estática (vídeos, imágenes) → `public/content/...` o URL HTTPS (ver issue #11).
+- Media estática → ver [Assets estáticos](#assets-estaticos-publiccontent) (issue #11).
+
+## Assets estáticos (`public/content/`)
+
+Los pasos con `engineId: "media_player"` referencian media así:
+
+| Forma de `payload.src` | Origen en disco / red |
+| --- | --- |
+| `/content/<programa-o-tema>/<archivo>` | Archivo en `public/content/<programa-o-tema>/<archivo>` (Vite lo sirve en la raíz `/content/...`) |
+| `https://…` | URL HTTPS externa (demo, CDN, etc.) |
+
+Reglas:
+
+- Preferir mirror la carpeta del programa: p. ej. `public/content/prog-algo-sec/` ↔ pasos de `content/programs/prog-algo-sec/`.
+- Extensiones habituales: imágenes (`.svg`, `.png`, `.webp`, `.jpg`), vídeo (`.mp4`, `.webm`), PDF (`.pdf`).
+- **No** usar `http://`, `data:`, `javascript:`, rutas fuera de `/content/`, ni HTML de lección embebido.
+- El motor valida el allowlist en runtime (`resolveAllowedMediaSrc`); el seed MVP incluye imagen local, PDF local y un vídeo HTTPS de demo.
 
 ## Jerarquía
 

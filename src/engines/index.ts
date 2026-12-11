@@ -25,6 +25,9 @@ export {
   readQuizPayload,
   readStubPayload,
 } from "./payloads";
+export { resolveAllowedMediaSrc } from "./media-src";
+export { planMediaView } from "./media-view";
+export type { MediaViewPlan } from "./media-view";
 export { gradeQuizAnswer } from "./quiz-grade";
 export type { QuizAnswer } from "./quiz-grade";
 export {

@@ -38,11 +38,31 @@ Los `read*Payload` son **tolerantes** en el motor (defaults seguros para no romp
 | --- | --- | --- |
 | `quiz` | Implementado (#9) | Ver [Quiz](#quiz) |
 | `param_sandbox` | Implementado (#10) | Ver [Param sandbox](#param-sandbox) |
-| `media_player` | Implementado | `kind?` (`video` \| `pdf` \| `image`), `src?` (ruta `/content/...` o HTTPS), `caption?` |
+| `media_player` | Implementado (#11) | Ver [Media player](#media-player) |
 | `block_workspace` | Stub | `stub?` (marcador editorial), `prompt?` — UI placeholder |
 | `spot_error` | Stub | `stub?` (marcador editorial), `prompt?` — UI placeholder |
 
-Ampliaciones de comportamiento: issue #11 (`media_player`).
+### Media player
+
+Issue [#11](https://github.com/Miguelit09/Octabio_App/issues/11). Muestra un recurso media y cierra el paso con «Marcar como visto» → `completed`.
+
+| Campo | Descripción |
+| --- | --- |
+| `kind?` | `video` \| `pdf` \| `image` (default de presentación: `video` si falta) |
+| `src?` | Solo `/content/...` (archivo en `public/content/`) **o** URL `https://…`. Otros esquemas se descartan. |
+| `caption?` | Texto accesible / pie; si falta, se usa el título del paso |
+
+Comportamiento:
+
+| `kind` | UI |
+| --- | --- |
+| `image` | `<img>` responsivo |
+| `video` | `<video controls playsInline>` |
+| `pdf` | CTA «Abrir PDF» (mobile-first) + `<object>` embebido desde `sm:` (sin iframe de lección HTML) |
+
+Sin `src` válido: placeholder seguro. **No** se monta HTML arbitrario ni iframes de lección generada por IA.
+
+Convención de assets: [docs/content-schema.md](./content-schema.md#assets-estaticos-publiccontent).
 
 ### Param sandbox
 
