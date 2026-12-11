@@ -7,7 +7,7 @@ import {
 } from "./payloads";
 
 describe("readQuizPayload", () => {
-  it("lee el shape canónico del seed", () => {
+  it("lee el shape canónico del seed como multiple_choice", () => {
     const payload = readQuizPayload({
       prompt: "Un algoritmo es…",
       options: [
@@ -15,16 +15,57 @@ describe("readQuizPayload", () => {
         { id: "b", label: "Solo Python" },
       ],
       correctOptionId: "a",
+      feedbackCorrect: "Bien",
     });
+    expect(payload.mode).toBe("multiple_choice");
+    if (payload.mode !== "multiple_choice") throw new Error("expected multiple_choice");
     expect(payload.correctOptionId).toBe("a");
     expect(payload.options).toHaveLength(2);
     expect(payload.options[0]).toEqual({ id: "a", label: "Secuencia" });
+    expect(payload.feedbackCorrect).toBe("Bien");
   });
 
-  it("tolera payload vacío sin lanzar", () => {
+  it("tolera payload vacío sin lanzar (defaults a multiple_choice)", () => {
     const payload = readQuizPayload({});
+    expect(payload.mode).toBe("multiple_choice");
+    if (payload.mode !== "multiple_choice") throw new Error("expected multiple_choice");
     expect(payload.options).toEqual([]);
     expect(payload.prompt).toBe("");
+  });
+
+  it("lee verdadero/falso con correctAnswer", () => {
+    const payload = readQuizPayload({
+      mode: "true_false",
+      prompt: "¿Un algoritmo ordena pasos?",
+      correctAnswer: true,
+      feedbackIncorrect: "Revisa la definición.",
+    });
+    expect(payload).toEqual({
+      mode: "true_false",
+      prompt: "¿Un algoritmo ordena pasos?",
+      correctAnswer: true,
+      feedbackCorrect: undefined,
+      feedbackIncorrect: "Revisa la definición.",
+    });
+  });
+
+  it("lee valor numérico con tolerancia opcional", () => {
+    const payload = readQuizPayload({
+      mode: "numeric",
+      prompt: "¿Cuánto queda?",
+      expectedValue: 6,
+      tolerance: 0,
+      unit: "unidades",
+    });
+    expect(payload).toEqual({
+      mode: "numeric",
+      prompt: "¿Cuánto queda?",
+      expectedValue: 6,
+      tolerance: 0,
+      unit: "unidades",
+      feedbackCorrect: undefined,
+      feedbackIncorrect: undefined,
+    });
   });
 });
 

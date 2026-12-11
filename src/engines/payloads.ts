@@ -8,14 +8,40 @@ export interface QuizOption {
   label: string;
 }
 
-/** Motor `quiz` — opción múltiple MVP (issues #4 / #9). */
-export interface QuizPayload {
+export type QuizMode = "multiple_choice" | "true_false" | "numeric";
+
+interface QuizFeedback {
   prompt: string;
-  options: QuizOption[];
-  correctOptionId: string;
   feedbackCorrect?: string;
   feedbackIncorrect?: string;
 }
+
+/** Opción múltiple (legado del seed sin `mode` → este modo). */
+export interface QuizMultipleChoicePayload extends QuizFeedback {
+  mode: "multiple_choice";
+  options: QuizOption[];
+  correctOptionId: string;
+}
+
+/** Verdadero / falso. */
+export interface QuizTrueFalsePayload extends QuizFeedback {
+  mode: "true_false";
+  correctAnswer: boolean;
+}
+
+/** Valor numérico con tolerancia opcional. */
+export interface QuizNumericPayload extends QuizFeedback {
+  mode: "numeric";
+  expectedValue: number;
+  tolerance?: number;
+  unit?: string;
+}
+
+/** Motor `quiz` — modos MVP (issues #4 / #9). */
+export type QuizPayload =
+  | QuizMultipleChoicePayload
+  | QuizTrueFalsePayload
+  | QuizNumericPayload;
 
 /** Motor `param_sandbox` — un parámetro con rango y objetivo (#4 / #10). */
 export interface ParamSandboxPayload {
@@ -67,10 +93,37 @@ function asBoolean(value: unknown): boolean | undefined {
 }
 
 /**
- * Interpreta payload de quiz.
+ * Interpreta payload de quiz (opción múltiple / V-F / numérico).
  * Campos ausentes → defaults tolerantes (el visor no crashea; validación estricta → loader/Zod).
  */
 export function readQuizPayload(raw: Record<string, unknown>): QuizPayload {
+  const prompt = asString(raw.prompt) ?? "";
+  const feedbackCorrect = asString(raw.feedbackCorrect);
+  const feedbackIncorrect = asString(raw.feedbackIncorrect);
+  const modeRaw = asString(raw.mode);
+
+  if (modeRaw === "true_false") {
+    return {
+      mode: "true_false",
+      prompt,
+      correctAnswer: asBoolean(raw.correctAnswer) ?? false,
+      feedbackCorrect,
+      feedbackIncorrect,
+    };
+  }
+
+  if (modeRaw === "numeric") {
+    return {
+      mode: "numeric",
+      prompt,
+      expectedValue: asNumber(raw.expectedValue) ?? 0,
+      tolerance: asNumber(raw.tolerance),
+      unit: asString(raw.unit),
+      feedbackCorrect,
+      feedbackIncorrect,
+    };
+  }
+
   const optionsRaw = Array.isArray(raw.options) ? raw.options : [];
   const options: QuizOption[] = optionsRaw.flatMap((item) => {
     if (!isRecord(item)) return [];
@@ -80,11 +133,12 @@ export function readQuizPayload(raw: Record<string, unknown>): QuizPayload {
     return [{ id, label }];
   });
   return {
-    prompt: asString(raw.prompt) ?? "",
+    mode: "multiple_choice",
+    prompt,
     options,
     correctOptionId: asString(raw.correctOptionId) ?? "",
-    feedbackCorrect: asString(raw.feedbackCorrect),
-    feedbackIncorrect: asString(raw.feedbackIncorrect),
+    feedbackCorrect,
+    feedbackIncorrect,
   };
 }
 
