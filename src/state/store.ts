@@ -12,6 +12,7 @@ import type {
   AppData,
   AppState,
   AttemptOutcome,
+  Mission,
   Program,
   ProgramLevel,
   Role,
@@ -375,6 +376,41 @@ export const store = {
       d.enrollments = d.enrollments.filter((e) => e.programId !== programId);
       d.groups = d.groups.filter((g) => g.programId !== programId);
     });
+  },
+
+  /**
+   * Actualiza metadatos de una misión existente (título, descripción, orden).
+   * No crea misiones ni toca micro-lecciones/pasos: eso vive en JSON del repo.
+   */
+  saveMission(input: {
+    id: string;
+    title: string;
+    description: string;
+    order: number;
+  }): { ok: true; mission: Mission } | { ok: false; error: string } {
+    const existing = state.data.missions.find((m) => m.id === input.id);
+    if (!existing) {
+      return { ok: false, error: "La misión no existe en el store." };
+    }
+    const order = Math.trunc(input.order);
+    if (!Number.isFinite(order) || order < 1) {
+      return { ok: false, error: "El orden debe ser un entero mayor o igual a 1." };
+    }
+    const title = input.title.trim();
+    const description = input.description.trim();
+    if (!title || !description) {
+      return { ok: false, error: "Título y descripción son obligatorios." };
+    }
+
+    setData((d) => {
+      const m = d.missions.find((x) => x.id === input.id);
+      if (m) {
+        m.title = title;
+        m.description = description;
+        m.order = order;
+      }
+    });
+    return { ok: true, mission: state.data.missions.find((m) => m.id === input.id)! };
   },
 
   saveUser(input: {
