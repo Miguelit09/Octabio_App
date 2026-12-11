@@ -4,6 +4,8 @@ Cómo la **versión 1.0** de Octabio (prototipo navegable: Vite + TypeScript, es
 
 **Alcance de esta versión:** happy paths de Auth, Estudiante, Docente y Admin. No hay backend, autenticación real ni envío de correo. Ver `README.md`, `MAPA-NAVEGACION.md` y `PENDING.md`.
 
+**Modelo de contenido (épico [#1](https://github.com/Miguelit09/Octabio_App/issues/1)):** la verdad canónica es **Programa → Misión → Micro-lección → Paso**. El legado Curso / `ContentItem` (`video|pdf|image|richtext|steam`) está **reemplazado** (no convive). Docs de producto: issue [#14](https://github.com/Miguelit09/Octabio_App/issues/14).
+
 ---
 
 ## Leyenda
@@ -23,20 +25,20 @@ Cómo la **versión 1.0** de Octabio (prototipo navegable: Vite + TypeScript, es
 | RF-01 | Registro y autenticación de estudiantes | **Cumple** (prototipo local) |
 | RF-02 | Cuentas docentes (contenidos, actividades, monitoreo) | **Parcial** |
 | RF-03 | Acceso a grupos por código o enlace | **No cumple** |
-| RF-04 | Admin crea / edita / publica contenidos | **Cumple** (prototipo) |
-| RF-05 | Contenidos por módulos, niveles y objetivos STEAM | **Parcial** |
+| RF-04 | Admin crea / edita / publica contenidos | **Cumple** (prototipo; metadatos + JSON) |
+| RF-05 | Contenidos por módulos, niveles y objetivos STEAM | **Parcial** (jerarquía canónica; STEAM genérico) |
 | RF-06 | Avance automático (logros, puntuaciones, niveles) | **Parcial** |
 | RF-07 | Docente ve progreso de estudiantes | **Cumple** (prototipo) |
 | RF-08 | Admin diseña gamificación (misiones, puntos, recompensas) | **No cumple** |
-| RF-09 | Estudiante juega misiones / puntos / niveles | **No cumple** |
+| RF-09 | Estudiante juega misiones / puntos / niveles | **Parcial** |
 | RF-10 | Admin crea evaluaciones (diagnóstica, seguimiento, final) | **No cumple** |
-| RF-11 | Evaluaciones interactivas | **No cumple** |
-| RF-12 | Retroalimentación automática paso a paso | **No cumple** |
+| RF-11 | Evaluaciones interactivas | **Parcial** |
+| RF-12 | Retroalimentación automática paso a paso | **Parcial** |
 | RF-13 | Simulaciones del Kit Octabio | **No cumple** |
 | RF-14 | Aprendizaje autónomo sin supervisión docente | **Cumple** |
 | RF-15 | Administrar / ordenar / activar módulos STEAM | **Parcial** |
 
-**Conteo:** 4 cumplen · 5 parciales · 6 no cumplen.
+**Conteo:** 4 cumplen · 6 parciales · 5 no cumplen.
 
 ---
 
@@ -52,8 +54,8 @@ El estudiante puede crear cuenta, iniciar sesión y guardar progreso asociado a 
 | --- | --- |
 | Registro de estudiante (nombre, correo, contraseña) | `#/registro` → `store.register` |
 | Login con redirección al panel del rol | `#/login` → `store.login` |
-| Sesión persistida | `localStorage` (`octabio-demo-v1`) |
-| Progreso ligado al usuario | `Enrollment` + `completedContentIds` |
+| Sesión persistida | `localStorage` (clave de demo versionada en store) |
+| Progreso ligado al usuario | `Enrollment` + `completedStepIds` / `stepAttempts` |
 | Cambio de contraseña (sesión activa) | `#/perfil/contrasena` |
 
 **Limitaciones:** auth solo en cliente; recuperación de contraseña simulada; sin backend ni correo real.
@@ -68,7 +70,7 @@ El estudiante puede crear cuenta, iniciar sesión y guardar progreso asociado a 
 | --- | --- |
 | Cuenta con rol docente e inicio de sesión | Sí (seed / alta por admin) |
 | Autoregistro del docente | No — solo admin crea usuarios con rol `docente` |
-| Administrar contenidos y actividades | No — lo hace el **admin** (`#/admin/cursos`, `#/admin/contenido/:id`) |
+| Administrar contenidos y actividades | No — autoría pedagógica en **JSON** del repo; admin solo metadatos de programa/misión (`#/admin/programas`) |
 | Monitorear estudiantes | Sí — grupos, detalle de grupo y ficha de estudiante |
 
 **Conclusión:** el monitoreo docente está listo; la creación de cuenta docente y la autoría de contenidos/actividades por el docente no.
@@ -84,23 +86,27 @@ El estudiante puede crear cuenta, iniciar sesión y guardar progreso asociado a 
 | Código o enlace de acceso a un grupo | No existe |
 | Evitar alta manual uno a uno por el docente | El estudiante se **inscribe solo** desde el catálogo; los **grupos** vienen del seed y no hay UI de invitaciones |
 
-Rutas relacionadas que **no** sustituyen este RF: `#/app/catalogo`, `#/app/curso/:id` (inscripción libre a curso, no a grupo por código).
+Rutas relacionadas que **no** sustituyen este RF: `#/app/catalogo`, `#/app/programa/:id` (inscripción libre a **programa**, no a grupo por código).
 
 ---
 
 ### RF-04 — Administradores crean, editan y publican contenidos educativos
 
-**Estado: Cumple (prototipo)**
+**Estado: Cumple (prototipo; metadatos + JSON)**
 
 | Capacidad | Ruta / API |
 | --- | --- |
-| Crear y editar cursos | `#/admin/cursos/nuevo`, `#/admin/cursos/:id` → `store.saveCourse` |
-| Publicar / ocultar (activo) | Checkbox «Curso activo en catálogo» |
-| Alta y baja de materiales | `#/admin/contenido/:courseId` → `addContent` / `removeContent` |
-| Tipos de contenido | `video`, `pdf`, `image`, `richtext`, `steam` |
+| Crear y editar metadatos de programa | `#/admin/programas/nuevo`, `#/admin/programas/:id` → `store.saveProgram` |
+| Publicar / ocultar (activo) | Checkbox «Programa activo en catálogo» |
+| Metadatos / orden de misiones | `#/admin/programas/:programId/misiones` |
+| Ver estructura pedagógica | `#/admin/estructura/:programId` (solo lectura del árbol JSON) |
+| Autoría de pasos | JSON en `content/programs/…` (schema [#3](https://github.com/Miguelit09/Octabio_App/issues/3)); **no** editor admin de pasos |
+| Motores de paso | `quiz`, `param_sandbox`, `media_player` (+ stubs `block_workspace`, `spot_error`) |
 | Categorías STEAM | `#/admin/categorias` |
 
-**Limitaciones:** visores con media placeholder; sin hosting real de video/PDF; deep links STEAM simulados.
+**Reemplazo explícito:** ya no existen tipos de material `video|pdf|image|richtext|steam` como eje de progreso. La media vive en el motor `media_player` (`kind` + `src`).
+
+**Limitaciones:** sin CMS completo; pasos solo vía pipeline JSON ([#13](https://github.com/Miguelit09/Octabio_App/issues/13)); hosting de media acotado a `public/content/` o HTTPS.
 
 ---
 
@@ -110,12 +116,15 @@ Rutas relacionadas que **no** sustituyen este RF: `#/app/catalogo`, `#/app/curso
 
 | Concepto del RF | Modelo v1.0 |
 | --- | --- |
-| Objetivos / ejes STEAM | **Categorías** (Ciencia, Tecnología, Ingeniería, Arte, Matemáticas) |
-| Unidad de aprendizaje | **Curso** en catálogo y aula |
-| Secuencia de materiales | **Contenidos** ordenados (`order`) en el Aula |
-| Módulos / niveles / objetivos como entidades | No modelados |
+| Objetivos / ejes STEAM | `focus` del programa + **Categorías** de filtro; método STEAM **genérico** (sin kit físico ni objetivos STEAM como entidad formal) |
+| Unidad de aprendizaje | **Programa** (level + focus) en catálogo y aula |
+| «Módulos» operativos | **Misión** → **Micro-lección** → **Paso** (no hay entidad llamada «módulo») |
+| Niveles | Solo en el **Programa** (`primaria` \| `secundaria`); no en perfil de usuario |
+| Secuencia | Orden editorial en JSON; visor lineal por paso (issue [#8](https://github.com/Miguelit09/Octabio_App/issues/8)) |
 
-Flujo estudiante: Catálogo → Detalle → Aula → Visor (`#/app/catalogo` … `#/app/contenido/...`).
+Flujo estudiante: Catálogo → Detalle del programa → Aula → Visor de paso (`#/app/catalogo` … `#/app/paso/:programId/:stepId`).
+
+**Por qué no «Cumple» del todo:** la jerarquía canónica cubre módulos/niveles en la práctica, pero el RF pide objetivos STEAM explícitos; aquí quedan como `focus` + categorías.
 
 ---
 
@@ -125,11 +134,12 @@ Flujo estudiante: Catálogo → Detalle → Aula → Visor (`#/app/catalogo` …
 
 | Elemento | v1.0 |
 | --- | --- |
-| Avance automático al completar contenido | Sí — `store.completeContent` |
-| Porcentaje por curso | Sí — `store.courseProgress` · `#/app/progreso` |
+| Avance automático al completar paso | Sí — `store.completeStep` (y derivados de micro-lección / misión / programa) |
+| Porcentaje por programa | Sí — `store.programProgress` · `#/app/progreso` |
+| Telemetría de intentos | Sí — `Enrollment.stepAttempts` (prep. SRS V1.1, [#6](https://github.com/Miguelit09/Octabio_App/issues/6)) |
 | Logros / badges | No |
 | Puntuaciones | No |
-| Progreso por nivel | No (no hay niveles) |
+| Progreso por «nivel de usuario» | No (el nivel es del programa, no del perfil) |
 
 ---
 
@@ -140,10 +150,10 @@ Flujo estudiante: Catálogo → Detalle → Aula → Visor (`#/app/catalogo` …
 | Pantalla | Qué muestra |
 | --- | --- |
 | `#/doc/inicio`, `#/doc/grupos` | Grupos del docente |
-| `#/doc/grupo/:id` | Lista de estudiantes con % de avance en el curso del grupo |
-| `#/doc/estudiante/:id` | Ficha con progreso por cursos inscritos |
+| `#/doc/grupo/:id` | Lista de estudiantes con % de avance en el **programa** del grupo |
+| `#/doc/estudiante/:id` | Ficha con progreso por programas inscritos |
 
-Datos de demostración en `src/data/seed.ts` (grupos e inscripciones).
+Datos de demostración en seed (grupos e inscripciones).
 
 ---
 
@@ -151,15 +161,15 @@ Datos de demostración en `src/data/seed.ts` (grupos e inscripciones).
 
 **Estado: No cumple**
 
-No hay entidades ni pantallas de misión, reto, puntos o recompensas. El admin gestiona cursos y contenidos; algún título seed («Reto: calculadora simple») es solo copy, no un sistema gamificado.
+Existe la entidad pedagógica **Misión** (y tipos de paso `challenge`, etc.), pero **no** un sistema de gamificación: sin puntos, recompensas, diseño de misiones lúdicas ni economía de logros. El admin edita metadatos; la secuencia de retos vive en JSON editorial, no en un diseñador de gamificación.
 
 ---
 
 ### RF-09 — Estudiantes realizan misiones, acumulan puntos y desbloquean niveles
 
-**Estado: No cumple**
+**Estado: Parcial**
 
-El estudiante completa contenidos y ve progreso porcentual. No hay puntos, recompensas ni desbloqueo de niveles.
+El estudiante recorre **misiones** y **pasos** (incl. retos vía motores) y ve progreso porcentual. No hay puntos, recompensas ni desbloqueo de niveles de perfil; el «nivel» es atributo del programa.
 
 ---
 
@@ -167,23 +177,23 @@ El estudiante completa contenidos y ve progreso porcentual. No hay puntos, recom
 
 **Estado: No cumple**
 
-No existe tipo «evaluación», ni asociación a contenidos con fase diagnóstica / seguimiento / final.
+No existe tipo «evaluación» con fase diagnóstica / seguimiento / final, ni UI admin para crearlas. Los quizzes son pasos editoriales (`engineId: quiz`), no un ciclo evaluativo nombrado.
 
 ---
 
 ### RF-11 — Evaluaciones interactivas según temas del programa
 
-**Estado: No cumple**
+**Estado: Parcial**
 
-El visor muestra placeholders (video, PDF, texto, recurso STEAM simulado). No hay cuestionarios ni ítems interactivos calificables.
+Hay interacción calificable vía motores prioritarios (`quiz`, `param_sandbox`) dentro del programa. Falta un módulo de «evaluaciones» como producto aparte y los stubs (`block_workspace`, `spot_error`) aún no evalúan de verdad.
 
 ---
 
 ### RF-12 — Retroalimentación automática (correcto / incorrecto + explicación paso a paso)
 
-**Estado: No cumple**
+**Estado: Parcial**
 
-Sin motor de respuestas ni feedback pedagógico automático. El texto enriquecido puede mostrar pasos estáticos, pero no evalúa al estudiante.
+Los motores implementados reportan `correct` / `incorrect` / `completed` y el visor registra intentos. No hay motor genérico de explicación pedagógica paso a paso ni feedback rico para todos los tipos de actividad.
 
 ---
 
@@ -191,7 +201,7 @@ Sin motor de respuestas ni feedback pedagógico automático. El texto enriquecid
 
 **Estado: No cumple**
 
-El tipo `steam` es un **placeholder** («Abrir recurso simulado»). No hay simulador del kit, ni modelo de sensores/motores/programación del hardware Octabio.
+Sin kit físico en esta fase (decisión del épico [#1](https://github.com/Miguelit09/Octabio_App/issues/1)). El tipo legado `steam` como placeholder de «recurso STEAM» **desapareció**; `param_sandbox` y otros motores no sustituyen un simulador del kit Octabio (sensores/motores/hardware).
 
 ---
 
@@ -201,9 +211,9 @@ El tipo `steam` es un **placeholder** («Abrir recurso simulado»). No hay simul
 
 | Capacidad | Evidencia |
 | --- | --- |
-| Inscripción libre a cursos activos | Catálogo / detalle → `store.enroll` |
-| Consumo de contenidos sin gate del docente | Aula + Visor |
-| Progreso individual | `Enrollment` por `userId` |
+| Inscripción libre a programas activos | Catálogo / detalle → `store.enroll` |
+| Consumo de pasos sin gate del docente | Aula + Visor lineal |
+| Progreso individual | `Enrollment` por `userId` + `programId` |
 | El docente observa, no bloquea el avance | Solo lectura de progreso en panel docente |
 
 Alineado con el glosario: inscripción habilita Aula, Visor y Progreso de forma individual.
@@ -214,15 +224,16 @@ Alineado con el glosario: inscripción habilita Aula, Visor y Progreso de forma 
 
 **Estado: Parcial**
 
-En v1.0 el «módulo» operativo es el **Curso**.
+En v1.0 el «módulo» operativo del RF se reparte entre **Programa** (publicación) y la jerarquía **Misión / Micro-lección / Paso** (estructura).
 
 | Capacidad del RF | v1.0 |
 | --- | --- |
-| Activar / desactivar | Sí — `Course.active` (catálogo solo muestra activos) |
-| Crear / editar / eliminar cursos | Sí — panel admin |
-| Ordenar contenidos al agregar | Parcial — `order` secuencial al crear; **sin UI de reordenar** |
-| Activar / desactivar contenidos sueltos | No — solo alta/baja |
-| Módulo como entidad distinta del curso | No |
+| Activar / desactivar | Sí — `Program.active` (catálogo solo muestra activos) |
+| Crear / editar / eliminar programas (metadatos) | Sí — panel admin |
+| Ordenar misiones (metadatos) | Sí — admin de misiones |
+| Ordenar / editar pasos | Solo vía JSON del repo; admin ve estructura en solo lectura |
+| Activar / desactivar pasos sueltos | No — se controla con `optional` / publicación del programa |
+| Módulo como entidad distinta del programa | Sí en la práctica: **Misión** (y micro-lección) bajo el programa |
 
 También: gestión de categorías STEAM y usuarios (activar/desactivar cuentas).
 
@@ -233,22 +244,22 @@ También: gestión de categorías STEAM y usuarios (activar/desactivar cuentas).
 | Concepto v1.0 | RFs que toca |
 | --- | --- |
 | Rol + Usuario + sesión | RF-01, RF-02 |
-| Curso + Categoría STEAM + Contenido | RF-04, RF-05, RF-15 |
-| Inscripción + Progreso | RF-01, RF-06, RF-07, RF-14 |
+| Programa + Misión + Micro-lección + Paso + Categoría STEAM | RF-04, RF-05, RF-09, RF-11, RF-15 |
+| Inscripción + Progreso (por paso) | RF-01, RF-06, RF-07, RF-14 |
 | Grupo (cohorte docente) | RF-02, RF-07 — **no** RF-03 |
-| Gamificación / evaluaciones / simulador | RF-08 … RF-13 — fuera de v1.0 |
+| Gamificación / evaluaciones formales / simulador de kit | RF-08, RF-10, RF-13 — fuera o parcial en v1.0 |
 
 ---
 
 ## Lectura para planificación
 
-Bloques naturales hacia una v2+ según huecos de esta guía:
+Bloques naturales hacia una v2+ según huecos de esta guía (y `PENDING.md`):
 
 1. **Acceso a grupos** — códigos / enlaces (RF-03) sobre el modelo `Group` ya existente.
-2. **Estructura pedagógica** — módulos, niveles u objetivos explícitos (cierra RF-05 y RF-15).
-3. **Progreso enriquecido** — logros y puntuaciones (completa RF-06).
-4. **Gamificación** — misiones, puntos, recompensas, desbloqueos (RF-08, RF-09).
-5. **Evaluaciones + feedback** — tipos diagnóstica/seguimiento/final, UI interactiva y explicación (RF-10 … RF-12).
-6. **Simulador Kit Octabio** — RF-13.
-7. **Rol docente autor** — si el RF-02 debe incluir creación de contenidos/actividades por el docente (hoy solo admin).
+2. **Progreso enriquecido** — logros y puntuaciones (completa RF-06 / RF-09).
+3. **Gamificación de producto** — puntos, recompensas, desbloqueos (RF-08, RF-09) sin confundir con la **Misión** pedagógica ya existente.
+4. **Evaluaciones + feedback** — tipos diagnóstica/seguimiento/final y explicación rica (RF-10 … RF-12).
+5. **Motores diferidos** — `block_workspace` real; cola SRS V1.1; colección `KnowledgeCard`.
+6. **Simulador Kit Octabio** — RF-13 (fuera del alcance sin-kit del épico actual).
+7. **Rol docente autor** — si el RF-02 debe incluir creación de contenidos/actividades por el docente (hoy JSON + admin metadatos).
 8. **Backend real** — autentica y persiste fuera de `localStorage` lo ya cubierto en prototipo.

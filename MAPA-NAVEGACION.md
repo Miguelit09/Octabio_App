@@ -2,6 +2,8 @@
 
 Mapa conceptual del flujo en **terminología del sitio**. Las rutas técnicas (`#/...`) van solo como dato secundario.
 
+Alineado al épico [#1](https://github.com/Miguelit09/Octabio_App/issues/1) (Programa → Misión → Micro-lección → Paso). El legado **Curso** / **ContentItem** (`video|pdf|image|richtext|steam`) quedó **reemplazado**: ya no es el eje de progreso ni el glosario canónico (ver §1 y `PENDING.md`).
+
 **Leyenda de estado**
 
 | Tag | Significado |
@@ -17,15 +19,27 @@ Mapa conceptual del flujo en **terminología del sitio**. Las rutas técnicas (`
 | Concepto | Qué es en Octabio |
 | --- | --- |
 | **Rol** | Estudiante, Docente o Admin; define el panel y la navegación inferior |
-| **Curso** | Unidad de aprendizaje STEAM (título, categoría, docente, activo/inactivo) |
-| **Categoría STEAM** | Clasificación del curso (Ciencia, Tecnología, Ingeniería, Arte, Matemáticas…) |
-| **Contenido** | Material dentro de un curso: Video, PDF / Documento, Imagen, Texto, Recurso STEAM |
-| **Inscripción** | Vínculo estudiante ↔ curso; habilita Aula, Visor y Progreso |
-| **Aula** | Vista del estudiante sobre los contenidos de un curso inscrito |
-| **Progreso** | Avance del estudiante por contenidos completados en sus cursos |
-| **Grupo** | Cohorte a cargo de un docente, ligada a un curso y a una lista de estudiantes |
+| **Programa** | Unidad de catálogo STEAM con `level` (primaria/secundaria) y `focus` temático; se publica activa/inactiva |
+| **Misión** | Bloque pedagógico dentro de un programa (orden editorial) |
+| **Micro-lección** | Unidad corta (~4–6 min) dentro de una misión; contiene la secuencia de pasos |
+| **Paso** | Unidad de progreso: tipología pedagógica (`observe`, `predict`, `challenge`, `debug`, `optimize`, `synthesize`, `media`) + motor (`engineId`) |
+| **Motor** | Componente de la app que renderiza el paso (`quiz`, `param_sandbox`, `media_player`; stubs: `block_workspace`, `spot_error`) |
+| **Nivel** | Solo en el **Programa** (`primaria` \| `secundaria`); no hay nivel en el perfil de usuario |
+| **Inscripción** | Vínculo estudiante ↔ programa; habilita Aula, Visor por pasos y Progreso |
+| **Aula** | Vista del estudiante sobre misiones / micro-lecciones / pasos de un programa inscrito |
+| **Visor** | Wizard lineal de un **paso** (atrás sí, saltar adelante no); progreso se marca por paso |
+| **Progreso** | Avance derivado de pasos completados (micro-lección / misión / programa) |
+| **Grupo** | Cohorte a cargo de un docente, ligada a un **programa** y a una lista de estudiantes |
 | **Usuario** | Cuenta con nombre, correo, rol y estado activo/inactivo |
 | **Perfil** | Datos de la sesión actual (cualquier rol autenticado) |
+| **Categoría STEAM** | Etiqueta de filtro/navegación en catálogo (no sustituye `level`/`focus` del programa) |
+
+### Legado (no canónico)
+
+| Antes | Ahora |
+| --- | --- |
+| **Curso** + **Contenido** (`ContentItem`) | **Programa** → **Misión** → **Micro-lección** → **Paso** |
+| Eje de progreso `video\|pdf\|image\|richtext\|steam` | Progreso por **paso**; media vía motor `media_player` (`kind` + `src`), no como tipo de ítem de curso |
 
 ---
 
@@ -73,23 +87,21 @@ flowchart TD
 
 #### Aprender (flujo principal)
 
-- **Inicio** `[listo]` (`#/app/inicio`) — continúa aprendizaje; atajo al Aula
-  - → **Aula** `[listo]` (`#/app/aula/:id`) — lista de **Contenido** del **Curso** inscrito
-    - → **Visor de contenido** `[parcial]` (`#/app/contenido/:courseId/:contentId`)
-      - Tipos UI: Video · PDF / Documento · Imagen · Texto · Recurso STEAM
-      - Media real / deep links STEAM externos → ver anexo
+- **Inicio** `[listo]` (`#/app/inicio`) — continúa aprendizaje; atajo al Aula / siguiente paso
+  - → **Aula** `[listo]` (`#/app/aula/:programId`) — outline **Misión** → **Micro-lección** → **Paso**
+    - → **Visor de paso** `[listo]` (`#/app/paso/:programId/:stepId`) — wizard lineal; motores prioritarios + stubs
     - → **Acceso denegado** `[listo]` (sin **Inscripción**)
 
 #### Descubrir e inscribirse
 
-- **Catálogo** `[listo]` (`#/app/catalogo`) — filtros por búsqueda / **Categoría STEAM**
-  - → **Detalle del curso** `[listo]` (`#/app/curso/:id`)
-    - → inscripción → **Aula**
+- **Catálogo de programas** `[listo]` (`#/app/catalogo`) — filtros por búsqueda / categoría / nivel
+  - → **Detalle del programa** `[listo]` (`#/app/programa/:id`) — misiones y micro-lecciones (vista previa)
+    - → inscripción → Aula / primer paso pendiente
     - ← vuelve a Catálogo
 
 #### Seguir avance
 
-- **Progreso** / **Mi progreso** `[listo]` (`#/app/progreso`) — avance por **Curso** inscrito
+- **Progreso** / **Mi progreso** `[listo]` (`#/app/progreso`) — avance por **Programa** inscrito (pasos completados)
   - vacío → Catálogo
 
 ### Mermaid
@@ -97,10 +109,10 @@ flowchart TD
 ```mermaid
 flowchart TD
   I[Inicio] --> A[Aula]
-  I --> C[Catálogo]
-  C --> D[Detalle del curso]
+  I --> C[Catálogo de programas]
+  C --> D[Detalle del programa]
   D --> A
-  A --> V[Visor de contenido · parcial]
+  A --> V[Visor de paso]
   A --> X[Acceso denegado]
   P[Mi progreso] --> C
   I --- P
@@ -108,7 +120,7 @@ flowchart TD
 
 ### Conceptos en juego
 
-`Curso` · `Categoría STEAM` · `Inscripción` · `Contenido` · `Aula` · `Progreso`
+`Programa` · `Misión` · `Micro-lección` · `Paso` · `Inscripción` · `Aula` · `Visor` · `Progreso`
 
 ---
 
@@ -123,7 +135,7 @@ flowchart TD
 - **Inicio** `[listo]` (`#/doc/inicio`) — resumen de **Grupos**
   - → **Detalle de grupo** `[listo]` (`#/doc/grupo/:id`)
 - **Mis grupos** / **Grupos** `[listo]` (`#/doc/grupos`)
-  - → **Detalle de grupo** — nombre del grupo + **Curso** asociado
+  - → **Detalle de grupo** — nombre del grupo + **Programa** asociado
     - → **Ficha de estudiante** `[listo]` (`#/doc/estudiante/:id?grupo=…`) — progreso del alumno en el grupo
 
 ### Mermaid
@@ -137,31 +149,34 @@ flowchart TD
 
 ### Conceptos en juego
 
-`Grupo` · `Curso` · `Usuario` (estudiante) · `Progreso` / `Inscripción`
+`Grupo` · `Programa` · `Usuario` (estudiante) · `Progreso` / `Inscripción`
 
 ---
 
 ## 5. Admin
 
-**Navegación inferior:** Panel · Cursos · Usuarios · Perfil  
+**Navegación inferior:** Panel · Programas · Usuarios · Perfil  
 *(Categorías y Reportes salen del Panel, no del bottom nav)*
+
+CRUD ligero de **metadatos** (issue [#12](https://github.com/Miguelit09/Octabio_App/issues/12)). Los **pasos** y el contenido pedagógico se versionan en JSON del repo (schema [#3](https://github.com/Miguelit09/Octabio_App/issues/3), pipeline [#13](https://github.com/Miguelit09/Octabio_App/issues/13)); no hay editor admin de pasos.
 
 ### Mini-journeys
 
 #### Panel
 
-- **Panel admin** `[listo]` (`#/admin`) — métricas: Cursos, Usuarios, Categorías, Inscripciones
-  - → Gestionar cursos
+- **Panel admin** `[listo]` (`#/admin`) — métricas: Programas, Usuarios, Categorías, Inscripciones
+  - → Gestionar programas
   - → Gestionar usuarios
   - → **Categorías STEAM** `[listo]` (`#/admin/categorias`)
   - → **Reportes** `[parcial]` (`#/admin/reportes`) — export CSV/PDF simulado
 
-#### Gestionar cursos y contenido
+#### Gestionar programas (metadatos)
 
-- **Lista de cursos** `[listo]` (`#/admin/cursos`)
-  - → **Crear curso** `[listo]` (`#/admin/cursos/nuevo`)
-  - → **Editar curso** `[listo]` (`#/admin/cursos/:id`)
-  - → **Contenido del curso** `[listo]` (`#/admin/contenido/:courseId`) — alta/edición de materiales del **Curso**
+- **Lista de programas** `[listo]` (`#/admin/programas`)
+  - → **Crear programa** `[listo]` (`#/admin/programas/nuevo`)
+  - → **Editar programa** `[listo]` (`#/admin/programas/:id`)
+  - → **Misiones del programa** `[listo]` (`#/admin/programas/:programId/misiones`) — metadatos / orden de misiones
+  - → **Estructura del programa** `[listo]` (`#/admin/estructura/:programId`) — solo lectura del árbol Misión → Micro-lección → Paso (origen JSON)
 
 #### Gestionar usuarios
 
@@ -173,20 +188,21 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-  PA[Panel admin] --> LC[Lista de cursos]
+  PA[Panel admin] --> LP[Lista de programas]
   PA --> LU[Lista de usuarios]
   PA --> CAT[Categorías STEAM]
   PA --> REP[Reportes · parcial]
-  LC --> CC[Crear curso]
-  LC --> EC[Editar curso]
-  LC --> CDC[Contenido del curso]
+  LP --> CP[Crear programa]
+  LP --> EP[Editar programa]
+  LP --> MM[Misiones del programa]
+  LP --> EST[Estructura · solo lectura]
   LU --> CU[Crear usuario]
   LU --> EU[Editar usuario]
 ```
 
 ### Conceptos en juego
 
-`Curso` · `Contenido` · `Categoría STEAM` · `Usuario` · `Rol` · `Inscripción` (en reportes/métricas)
+`Programa` · `Misión` · `Micro-lección` · `Paso` (lectura) · `Categoría STEAM` · `Usuario` · `Rol` · `Inscripción` (en reportes/métricas)
 
 ---
 
@@ -209,36 +225,36 @@ flowchart LR
 ```mermaid
 flowchart LR
   subgraph Admin
-    AC[Crear / editar Curso]
-    ACC[Contenido del curso]
+    AP[Metadatos de Programa / Misión]
+    AES[Estructura JSON · lectura]
     AU[Usuarios y Roles]
     ACAT[Categorías STEAM]
   end
   subgraph Estudiante
-    EC[Catálogo / Detalle del curso]
-    EA[Aula + Visor]
+    EC[Catálogo / Detalle del programa]
+    EA[Aula + Visor por pasos]
     EP[Mi progreso]
   end
   subgraph Docente
     DG[Grupos]
     DF[Ficha de estudiante]
   end
-  AC --> EC
-  ACC --> EA
+  AP --> EC
+  AES --> EA
   ACAT --> EC
   AU --> DF
-  AC --> DG
+  AP --> DG
   EA --> EP
   EP --> DF
 ```
 
 | Quién produce | Concepto | Quién consume |
 | --- | --- | --- |
-| Admin publica **Curso** + **Categoría STEAM** | Curso | Estudiante lo ve en **Catálogo** / **Detalle del curso** |
-| Admin define **Contenido del curso** | Contenido | Estudiante lo abre en **Aula** → **Visor** |
+| Editorial JSON + admin publica **Programa** | Programa | Estudiante lo ve en **Catálogo** / **Detalle** |
+| JSON define **Pasos** (motores) | Paso | Estudiante lo abre en **Aula** → **Visor** |
 | Estudiante se **inscribe** | Inscripción | Habilita Aula; alimenta **Mi progreso** y métricas del Panel |
 | Admin / sistema asigna **Grupo** + docentes | Grupo | Docente lo ve en **Inicio** / **Mis grupos** |
-| Progreso del estudiante en el curso | Progreso | Docente lo consulta en **Ficha de estudiante** |
+| Progreso del estudiante en el programa | Progreso | Docente lo consulta en **Ficha de estudiante** |
 
 ---
 
@@ -250,16 +266,16 @@ Fuera del árbol de pantallas (detalle en `PENDING.md`):
 
 - Loading skeletons (login, home, grupos, listas admin)
 - Bottom sheets (descartar edición con cambios sin guardar)
-- Confirms de borrado ricos (curso, usuario, categoría)
+- Confirms de borrado ricos (programa, usuario, categoría)
 - Resto de vacíos/errores del set Stitch (~60 vistas)
 - Más variantes de recuperar contraseña (además de las pantallas `[pendiente]` ya colgadas en Acceso)
 
-**Funcionalidad**
+**Funcionalidad / legado diferido (épico #1)**
 
+- Runtime de cola SRS / «Entrenamiento de vuelo» = V1.1
+- Implementación real de `block_workspace` (hoy stub)
+- Colección `KnowledgeCard` (hoy solo `principleCard` en pasos `synthesize`)
 - Export CSV/PDF **real** de Reportes (hoy `[parcial]`)
-- Reportes con agregaciones más ricas
-- Media real en visores (video/PDF hospedados)
-- Deep links externos para Recursos STEAM
 - Backend, autenticación real, envío de correo
 - Roles provisionados solo desde servidor
 
@@ -277,5 +293,5 @@ Fuera del árbol de pantallas (detalle en `PENDING.md`):
 | --- | --- | --- |
 | Estudiante | Inicio · Catálogo · Progreso · Perfil | Inicio (`#/app/inicio`) |
 | Docente | Inicio · Grupos · Perfil | Inicio (`#/doc/inicio`) |
-| Admin | Panel · Cursos · Usuarios · Perfil | Panel admin (`#/admin`) |
+| Admin | Panel · Programas · Usuarios · Perfil | Panel admin (`#/admin`) |
 | Acceso | Sin tabs | Bienvenida (`#/`) |
