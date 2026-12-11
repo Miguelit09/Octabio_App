@@ -51,12 +51,24 @@
           "type": "optimize",
           "engineId": "param_sandbox",
           "payload": {
-            "label": "Pasos máximos",
-            "min": 3,
-            "max": 12,
-            "target": 4,
-            "step": 1,
-            "unit": "pasos"
+            "prompt": "Reduce los pasos hasta la zona óptima (3–5).",
+            "parameters": [
+              {
+                "id": "steps",
+                "label": "Pasos máximos",
+                "min": 3,
+                "max": 12,
+                "initial": 8,
+                "step": 1,
+                "unit": "pasos"
+              }
+            ],
+            "success": {
+              "kind": "range",
+              "parameterId": "steps",
+              "min": 3,
+              "max": 5
+            }
           },
           "conceptIds": ["concept-optimizar"],
           "order": 1,

@@ -43,16 +43,42 @@ export type QuizPayload =
   | QuizTrueFalsePayload
   | QuizNumericPayload;
 
-/** Motor `param_sandbox` — un parámetro con rango y objetivo (#4 / #10). */
-export interface ParamSandboxPayload {
+/** Un control del sandbox: rango, valor inicial e incremento. */
+export interface ParamSandboxParameter {
+  id: string;
   label: string;
   min: number;
   max: number;
-  /** Valor que cuenta como éxito cuando el alumno lo alcanza. */
-  target: number;
+  /** Valor inicial del control al montar. */
+  initial: number;
   /** Incremento del control (atributo HTML `step` del range). */
   step?: number;
   unit?: string;
+}
+
+/** Criterio de éxito declarable en el payload (#10). */
+export type ParamSandboxSuccessCriteria =
+  | {
+      kind: "target";
+      parameterId: string;
+      value: number;
+      tolerance?: number;
+    }
+  | {
+      kind: "range";
+      parameterId: string;
+      min: number;
+      max: number;
+    };
+
+/**
+ * Motor `param_sandbox` — parámetros, rangos y criterio de éxito (#4 / #10).
+ * El shape legado `{ label, min, max, target }` se normaliza en `readParamSandboxPayload`.
+ */
+export interface ParamSandboxPayload {
+  prompt?: string;
+  parameters: ParamSandboxParameter[];
+  success: ParamSandboxSuccessCriteria;
 }
 
 export type MediaKind = "video" | "pdf" | "image";
@@ -143,16 +169,88 @@ export function readQuizPayload(raw: Record<string, unknown>): QuizPayload {
 }
 
 export function readParamSandboxPayload(raw: Record<string, unknown>): ParamSandboxPayload {
+  const prompt = asString(raw.prompt);
+  const fromList = readParamSandboxParameters(raw.parameters);
+  if (fromList.length > 0) {
+    return {
+      prompt,
+      parameters: fromList,
+      success: readParamSandboxSuccess(raw.success, fromList[0]!.id),
+    };
+  }
+
+  // Shape legado del seed (#4): un solo parámetro plano.
   const min = asNumber(raw.min) ?? 0;
   const max = asNumber(raw.max) ?? Math.max(min, 1);
-  return {
+  const initial = clamp(asNumber(raw.initial) ?? min, min, max);
+  const parameter: ParamSandboxParameter = {
+    id: "p0",
     label: asString(raw.label) ?? "Parámetro",
     min,
     max,
-    target: asNumber(raw.target) ?? min,
+    initial,
     step: asNumber(raw.step),
     unit: asString(raw.unit),
   };
+  const target = asNumber(raw.target) ?? min;
+  return {
+    prompt,
+    parameters: [parameter],
+    success: {
+      kind: "target",
+      parameterId: parameter.id,
+      value: target,
+      tolerance: asNumber(raw.tolerance),
+    },
+  };
+}
+
+function readParamSandboxParameters(raw: unknown): ParamSandboxParameter[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((item, index) => {
+    if (!isRecord(item)) return [];
+    const min = asNumber(item.min) ?? 0;
+    const max = asNumber(item.max) ?? Math.max(min, 1);
+    const id = asString(item.id) ?? `p${index}`;
+    const label = asString(item.label) ?? `Parámetro ${index + 1}`;
+    const initial = clamp(asNumber(item.initial) ?? min, min, max);
+    return [
+      {
+        id,
+        label,
+        min,
+        max,
+        initial,
+        step: asNumber(item.step),
+        unit: asString(item.unit),
+      },
+    ];
+  });
+}
+
+function readParamSandboxSuccess(
+  raw: unknown,
+  fallbackParameterId: string,
+): ParamSandboxSuccessCriteria {
+  if (!isRecord(raw)) {
+    return { kind: "target", parameterId: fallbackParameterId, value: 0 };
+  }
+  const parameterId = asString(raw.parameterId) ?? fallbackParameterId;
+  if (asString(raw.kind) === "range") {
+    const min = asNumber(raw.min) ?? 0;
+    const max = asNumber(raw.max) ?? min;
+    return { kind: "range", parameterId, min, max };
+  }
+  return {
+    kind: "target",
+    parameterId,
+    value: asNumber(raw.value) ?? 0,
+    tolerance: asNumber(raw.tolerance),
+  };
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
 }
 
 export function readMediaPlayerPayload(raw: Record<string, unknown>): MediaPlayerPayload {

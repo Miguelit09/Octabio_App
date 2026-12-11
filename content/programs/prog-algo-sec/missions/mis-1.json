@@ -79,20 +79,58 @@
           "order": 1
         },
         {
+          "id": "st-3b",
+          "title": "Explora el muestreo",
+          "type": "observe",
+          "engineId": "param_sandbox",
+          "payload": {
+            "prompt": "Mueve el control y observa cómo cambia la trayectoria. No hace falta acertar para continuar.",
+            "parameters": [
+              {
+                "id": "rate",
+                "label": "Velocidad de muestreo",
+                "min": 1,
+                "max": 10,
+                "initial": 3,
+                "step": 1,
+                "unit": "Hz"
+              }
+            ],
+            "success": {
+              "kind": "target",
+              "parameterId": "rate",
+              "value": 5
+            }
+          },
+          "conceptIds": ["concept-parametro"],
+          "order": 2
+        },
+        {
           "id": "st-4",
           "title": "Ajusta la velocidad de muestreo",
           "type": "challenge",
           "engineId": "param_sandbox",
           "payload": {
-            "label": "Velocidad de muestreo",
-            "min": 1,
-            "max": 10,
-            "target": 5,
-            "step": 1,
-            "unit": "Hz"
+            "prompt": "Lleva la trayectoria al marcador de éxito.",
+            "parameters": [
+              {
+                "id": "rate",
+                "label": "Velocidad de muestreo",
+                "min": 1,
+                "max": 10,
+                "initial": 1,
+                "step": 1,
+                "unit": "Hz"
+              }
+            ],
+            "success": {
+              "kind": "target",
+              "parameterId": "rate",
+              "value": 5
+            }
           },
           "conceptIds": ["concept-parametro"],
-          "order": 2
+          "order": 3
         }
       ]
     }

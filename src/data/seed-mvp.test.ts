@@ -44,5 +44,19 @@ describe("seed MVP secundaria (loadAllPrograms)", () => {
     expect(quizPredict?.type).toBe("predict");
     expect(quizPredict?.payload.mode).toBe("numeric");
     expect(quizPredict?.payload.expectedValue).toBe(6);
+
+    const sandboxObserve = tables.steps.find((s) => s.id === "st-3b");
+    expect(sandboxObserve?.engineId).toBe("param_sandbox");
+    expect(sandboxObserve?.type).toBe("observe");
+    expect(Array.isArray(sandboxObserve?.payload.parameters)).toBe(true);
+
+    const sandboxChallenge = tables.steps.find((s) => s.id === "st-4");
+    expect(sandboxChallenge?.engineId).toBe("param_sandbox");
+    expect(sandboxChallenge?.type).toBe("challenge");
+    expect(sandboxChallenge?.payload.success).toMatchObject({
+      kind: "target",
+      parameterId: "rate",
+      value: 5,
+    });
   });
 });

@@ -37,12 +37,31 @@ Los `read*Payload` son **tolerantes** en el motor (defaults seguros para no romp
 | `engineId` | Estado MVP | Payload (campos) |
 | --- | --- | --- |
 | `quiz` | Implementado (#9) | Ver [Quiz](#quiz) |
-| `param_sandbox` | Implementado | `label`, `min`, `max`, `target`, `step?` (incremento del range), `unit?` |
+| `param_sandbox` | Implementado (#10) | Ver [Param sandbox](#param-sandbox) |
 | `media_player` | Implementado | `kind?` (`video` \| `pdf` \| `image`), `src?` (ruta `/content/...` o HTTPS), `caption?` |
 | `block_workspace` | Stub | `stub?` (marcador editorial), `prompt?` — UI placeholder |
 | `spot_error` | Stub | `stub?` (marcador editorial), `prompt?` — UI placeholder |
 
-Ampliaciones de comportamiento: issues #10 (`param_sandbox`), #11 (`media_player`).
+Ampliaciones de comportamiento: issue #11 (`media_player`).
+
+### Param sandbox
+
+Issue [#10](https://github.com/Miguelit09/Octabio_App/issues/10). Controles (sliders) + feedback 2D (trayectoria + marcador de éxito) + criterio declarable.
+
+| Campo | Descripción |
+| --- | --- |
+| `prompt?` | Texto de guía |
+| `parameters[]` | `id`, `label`, `min`, `max`, `initial`, `step?`, `unit?` |
+| `success` | `kind: "target"` → `parameterId`, `value`, `tolerance?` · o `kind: "range"` → `parameterId`, `min`, `max` |
+
+Shape legado `{ label, min, max, target, step?, unit? }` se normaliza a un parámetro `p0` + `success.kind: "target"`.
+
+Comportamiento por `step.type`:
+
+| Tipo | UI | Resultado |
+| --- | --- | --- |
+| `observe` | Explorar + «Continuar explorando» | `completed` sin exigir ganar |
+| `challenge` / `optimize` | «Comprobar» | `correct` / `incorrect` según criterio |
 
 ### Quiz
 
