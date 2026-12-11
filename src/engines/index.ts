@@ -8,7 +8,9 @@ export type {
 export type {
   BlockWorkspacePayload,
   MediaPlayerPayload,
+  ParamSandboxParameter,
   ParamSandboxPayload,
+  ParamSandboxSuccessCriteria,
   QuizMode,
   QuizMultipleChoicePayload,
   QuizNumericPayload,
@@ -25,3 +27,15 @@ export {
 } from "./payloads";
 export { gradeQuizAnswer } from "./quiz-grade";
 export type { QuizAnswer } from "./quiz-grade";
+export {
+  gradeParamSandbox,
+  meetsParamSandboxSuccess,
+  paramSandboxAttemptStatus,
+} from "./param-sandbox-grade";
+export type { ParamSandboxAction, ParamSandboxValues } from "./param-sandbox-grade";
+export { computeParamSandboxVisual } from "./param-sandbox-visual";
+export type {
+  ParamSandboxVisualState,
+  SuccessBand,
+  TrajectoryPoint,
+} from "./param-sandbox-visual";

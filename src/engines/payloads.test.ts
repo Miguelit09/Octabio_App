@@ -70,14 +70,90 @@ describe("readQuizPayload", () => {
 });
 
 describe("readParamSandboxPayload", () => {
-  it("lee min/max/target del seed", () => {
+  it("normaliza el shape legado (label/min/max/target) a parameters + success", () => {
     const payload = readParamSandboxPayload({
       label: "Velocidad",
       min: 1,
       max: 10,
       target: 5,
+      step: 1,
+      unit: "Hz",
     });
-    expect(payload).toMatchObject({ label: "Velocidad", min: 1, max: 10, target: 5 });
+    expect(payload.prompt).toBeUndefined();
+    expect(payload.parameters).toEqual([
+      {
+        id: "p0",
+        label: "Velocidad",
+        min: 1,
+        max: 10,
+        initial: 1,
+        step: 1,
+        unit: "Hz",
+      },
+    ]);
+    expect(payload.success).toEqual({
+      kind: "target",
+      parameterId: "p0",
+      value: 5,
+      tolerance: undefined,
+    });
+  });
+
+  it("lee parameters iniciales, rangos y criterio target con tolerancia", () => {
+    const payload = readParamSandboxPayload({
+      prompt: "Ajusta el muestreo",
+      parameters: [
+        {
+          id: "rate",
+          label: "Velocidad de muestreo",
+          min: 1,
+          max: 10,
+          initial: 3,
+          step: 1,
+          unit: "Hz",
+        },
+      ],
+      success: { kind: "target", parameterId: "rate", value: 5, tolerance: 0.5 },
+    });
+    expect(payload.prompt).toBe("Ajusta el muestreo");
+    expect(payload.parameters).toHaveLength(1);
+    expect(payload.parameters[0]).toEqual({
+      id: "rate",
+      label: "Velocidad de muestreo",
+      min: 1,
+      max: 10,
+      initial: 3,
+      step: 1,
+      unit: "Hz",
+    });
+    expect(payload.success).toEqual({
+      kind: "target",
+      parameterId: "rate",
+      value: 5,
+      tolerance: 0.5,
+    });
+  });
+
+  it("lee criterio de éxito por umbral (range)", () => {
+    const payload = readParamSandboxPayload({
+      parameters: [
+        { id: "steps", label: "Pasos", min: 3, max: 12, initial: 8 },
+      ],
+      success: { kind: "range", parameterId: "steps", min: 3, max: 5 },
+    });
+    expect(payload.success).toEqual({
+      kind: "range",
+      parameterId: "steps",
+      min: 3,
+      max: 5,
+    });
+  });
+
+  it("tolera payload vacío con un parámetro por defecto", () => {
+    const payload = readParamSandboxPayload({});
+    expect(payload.parameters).toHaveLength(1);
+    expect(payload.parameters[0]?.id).toBe("p0");
+    expect(payload.success.kind).toBe("target");
   });
 });
 
