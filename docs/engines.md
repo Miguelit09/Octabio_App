@@ -36,10 +36,22 @@ Los `read*Payload` son **tolerantes** en el motor (defaults seguros para no romp
 
 | `engineId` | Estado MVP | Payload (campos) |
 | --- | --- | --- |
-| `quiz` | Implementado | `prompt`, `options[{ id, label }]`, `correctOptionId`, `feedbackCorrect?`, `feedbackIncorrect?` |
+| `quiz` | Implementado (#9) | Ver [Quiz](#quiz) |
 | `param_sandbox` | Implementado | `label`, `min`, `max`, `target`, `step?` (incremento del range), `unit?` |
 | `media_player` | Implementado | `kind?` (`video` \| `pdf` \| `image`), `src?` (ruta `/content/...` o HTTPS), `caption?` |
 | `block_workspace` | Stub | `stub?` (marcador editorial), `prompt?` — UI placeholder |
 | `spot_error` | Stub | `stub?` (marcador editorial), `prompt?` — UI placeholder |
 
-Ampliaciones de comportamiento: issues #9 (`quiz`), #10 (`param_sandbox`), #11 (`media_player`).
+Ampliaciones de comportamiento: issues #10 (`param_sandbox`), #11 (`media_player`).
+
+### Quiz
+
+Issue [#9](https://github.com/Miguelit09/Octabio_App/issues/9). `mode` discrimina el shape; sin `mode` (legado) → `multiple_choice`. Feedback breve opcional en todos los modos: `feedbackCorrect?`, `feedbackIncorrect?`.
+
+| `mode` | Campos | UI |
+| --- | --- | --- |
+| `multiple_choice` (default) | `prompt`, `options[{ id, label }]`, `correctOptionId` | Radiogroup + Comprobar |
+| `true_false` | `prompt`, `correctAnswer` (boolean) | Verdadero / Falso + Comprobar |
+| `numeric` | `prompt`, `expectedValue`, `tolerance?`, `unit?` | Input numérico + Comprobar |
+
+Reintentos: cada `incorrect` se reporta al visor/store sin cerrar el paso; el alumno puede volver a comprobar sin límite.

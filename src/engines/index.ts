@@ -9,7 +9,11 @@ export type {
   BlockWorkspacePayload,
   MediaPlayerPayload,
   ParamSandboxPayload,
+  QuizMode,
+  QuizMultipleChoicePayload,
+  QuizNumericPayload,
   QuizPayload,
+  QuizTrueFalsePayload,
   SpotErrorPayload,
   StubPayload,
 } from "./payloads";
@@ -19,3 +23,5 @@ export {
   readQuizPayload,
   readStubPayload,
 } from "./payloads";
+export { gradeQuizAnswer } from "./quiz-grade";
+export type { QuizAnswer } from "./quiz-grade";

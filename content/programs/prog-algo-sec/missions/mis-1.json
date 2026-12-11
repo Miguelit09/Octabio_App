@@ -30,6 +30,7 @@
           "type": "challenge",
           "engineId": "quiz",
           "payload": {
+            "mode": "multiple_choice",
             "prompt": "En este despegue, un algoritmo es…",
             "options": [
               {
@@ -67,13 +68,10 @@
           "type": "predict",
           "engineId": "quiz",
           "payload": {
+            "mode": "numeric",
             "prompt": "El contador de impulso empieza en 0 y suma 2 en cada uno de 3 ciclos. ¿Qué valor queda?",
-            "options": [
-              { "id": "a", "label": "2" },
-              { "id": "b", "label": "6" },
-              { "id": "c", "label": "3" }
-            ],
-            "correctOptionId": "b",
+            "expectedValue": 6,
+            "tolerance": 0,
             "feedbackCorrect": "0 + 2 + 2 + 2 = 6. La predicción sigue la secuencia completa.",
             "feedbackIncorrect": "Cuenta tres sumas de +2 desde cero."
           },
