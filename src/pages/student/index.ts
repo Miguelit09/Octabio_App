@@ -9,6 +9,13 @@ import type { EngineAttemptResult } from "../../engines";
 import { resolveEngine } from "../../engines";
 import { clear, el, engineLabel, stepTypeLabel } from "../../lib/dom";
 import { navigate } from "../../router";
+import {
+  canAdvanceFromStep,
+  isSatisfyingEngineResult,
+  isStepUnlocked,
+  stepsInMicroLesson,
+  wizardNeighbors,
+} from "../../state/lesson-wizard";
 import { store } from "../../state/store";
 import type { Program, Step } from "../../state/types";
 
@@ -361,24 +368,37 @@ export function renderClassroom(root: HTMLElement, programId: string): void {
               { className: "flex flex-col gap-2" },
               steps.map((step) => {
                 const done = enrollment?.completedStepIds.includes(step.id);
+                const unlocked = isStepUnlocked(
+                  steps,
+                  enrollment?.completedStepIds ?? [],
+                  step.id,
+                );
                 const eyebrow = step.optional
                   ? `${stepTypeLabel(step.type)} · opcional`
                   : stepTypeLabel(step.type);
                 return listRow({
                   eyebrow,
                   title: step.title,
-                  subtitle: step.optional
-                    ? "No bloquea el cierre de la micro-lección"
-                    : undefined,
+                  subtitle: !unlocked
+                    ? "Completa el paso anterior para desbloquear"
+                    : step.optional
+                      ? "No bloquea el cierre de la micro-lección"
+                      : undefined,
                   borderSuccess: Boolean(done),
+                  className: unlocked ? undefined : "opacity-70",
                   trailing: el("span", {
                     className: `shrink-0 rounded-full px-2 py-1 text-xs font-bold ${
                       done
                         ? "bg-success-container text-success"
-                        : "bg-surface-high text-on-surface-variant"
+                        : unlocked
+                          ? "bg-surface-high text-on-surface-variant"
+                          : "bg-surface-high text-on-surface-variant/70"
                     }`,
-                  }, [done ? "Hecho" : "Pendiente"]),
-                  onClick: () => navigate(`#/app/paso/${programId}/${step.id}`),
+                  }, [done ? "Hecho" : unlocked ? "Pendiente" : "Bloqueado"]),
+                  // Sin onClick si está bloqueado: no es botón (a11y) y no permite salto.
+                  onClick: unlocked
+                    ? () => navigate(`#/app/paso/${programId}/${step.id}`)
+                    : undefined,
                 });
               }),
             ),
@@ -400,39 +420,85 @@ export function renderClassroom(root: HTMLElement, programId: string): void {
   );
 }
 
+function continueHint(step: Step): string {
+  if (step.optional) {
+    return "Paso opcional: puedes continuar sin completarlo; no bloquea la micro-lección.";
+  }
+  if (step.type === "observe" || step.type === "media") {
+    return "Para continuar, marca el material como visto.";
+  }
+  if (step.type === "synthesize") {
+    return "Para continuar, confirma que leíste el principio.";
+  }
+  if (step.type === "predict" || step.type === "challenge" || step.type === "debug") {
+    return "Para continuar, responde correctamente (reintentos ilimitados).";
+  }
+  return `Actividad: ${engineLabel(step.engineId)}`;
+}
+
 function handleEngineResult(
   programId: string,
-  stepId: string,
+  step: Step,
   result: EngineAttemptResult,
+  onSatisfied: () => void,
 ): void {
   if (result.status === "correct" || result.status === "incorrect") {
-    const recorded = store.recordStepAttempt(programId, stepId, result.status);
+    const recorded = store.recordStepAttempt(programId, step.id, result.status);
     if (!recorded.ok) {
       showToast(recorded.error, "error");
       return;
     }
   }
 
-  if (result.status === "correct") {
-    showToast(result.feedback ?? "¡Correcto!", "success");
-    return;
-  }
   if (result.status === "incorrect") {
     showToast(result.feedback ?? "Incorrecto. Puedes intentarlo de nuevo.", "error");
+    return;
+  }
+
+  if (isSatisfyingEngineResult(step, result.status)) {
+    const completed = store.completeStep(programId, step.id);
+    if (!completed.ok) {
+      showToast(completed.error, "error");
+      return;
+    }
+    onSatisfied();
+    showToast(result.feedback ?? "Paso listo. Puedes continuar.", "success");
+    return;
+  }
+
+  if (result.status === "correct") {
+    showToast(result.feedback ?? "¡Correcto!", "success");
     return;
   }
   showToast(result.feedback ?? "Actividad completada.", "success");
 }
 
-function mountStepEngine(programId: string, step: Step): HTMLElement {
+function mountStepEngine(
+  programId: string,
+  step: Step,
+  onSatisfied: () => void,
+): HTMLElement {
+  const onResult = (result: EngineAttemptResult) =>
+    handleEngineResult(programId, step, result, onSatisfied);
+
+  const wrap = el("div", { className: "flex flex-col gap-4" });
+
   if (step.principleCard) {
-    return surfaceCard({
-      children: [
-        el("p", { className: "label-caps mb-2" }, ["Principio"]),
-        el("h3", { className: "text-lg font-bold text-navy" }, [step.principleCard.title]),
-        el("p", { className: "mt-2 text-on-surface-variant" }, [step.principleCard.body]),
-      ],
-    });
+    wrap.append(
+      surfaceCard({
+        children: [
+          el("p", { className: "label-caps mb-2" }, ["Principio"]),
+          el("h3", { className: "text-lg font-bold text-navy" }, [step.principleCard.title]),
+          el("p", { className: "mt-2 text-on-surface-variant" }, [step.principleCard.body]),
+          button({
+            variant: "secondary",
+            label: "Entendido",
+            className: "mt-4",
+            onClick: () => onResult({ status: "completed" }),
+          }),
+        ],
+      }),
+    );
   }
 
   const host = el("div");
@@ -448,14 +514,11 @@ function mountStepEngine(programId: string, step: Step): HTMLElement {
         ],
       }),
     );
-    return host;
+  } else {
+    resolved.renderer.mount(host, { step, onResult });
   }
-
-  resolved.renderer.mount(host, {
-    step,
-    onResult: (result) => handleEngineResult(programId, step.id, result),
-  });
-  return host;
+  wrap.append(host);
+  return wrap;
 }
 
 export function renderStepViewer(
@@ -467,8 +530,9 @@ export function renderStepViewer(
   const session = requireStudent();
   if (!session) return;
 
-  const step = store.getState().data.steps.find((s) => s.id === stepId);
-  const program = store.getState().data.programs.find((p) => p.id === programId);
+  const data = store.getState().data;
+  const step = data.steps.find((s) => s.id === stepId);
+  const program = data.programs.find((p) => p.id === programId);
   const belongs = store.stepsForProgram(programId).some((s) => s.id === stepId);
 
   if (!step || !program || !belongs) {
@@ -495,38 +559,111 @@ export function renderStepViewer(
     return;
   }
 
-  const complete = button({
-    variant: "primary",
-    label: "Marcar como completado",
-    className: "mt-6",
+  const microSteps = stepsInMicroLesson(data, step.microLessonId);
+  const enrollment = data.enrollments.find(
+    (e) => e.userId === session.id && e.programId === programId,
+  );
+  const completedIds = enrollment?.completedStepIds ?? [];
+
+  if (!isStepUnlocked(microSteps, completedIds, step.id)) {
+    const frontier =
+      microSteps.find(
+        (s) =>
+          !s.optional &&
+          !completedIds.includes(s.id) &&
+          isStepUnlocked(microSteps, completedIds, s.id),
+      ) ?? microSteps[0];
+    showToast("No puedes saltar adelante sin completar el paso actual.", "error");
+    if (frontier) {
+      navigate(`#/app/paso/${programId}/${frontier.id}`);
+    } else {
+      navigate(`#/app/aula/${programId}`);
+    }
+    return;
+  }
+
+  const microLesson = data.microLessons.find((ml) => ml.id === step.microLessonId);
+  const neighbors = wizardNeighbors(microSteps, step.id);
+  const stepIndex = microSteps.findIndex((s) => s.id === step.id);
+  let sessionSatisfied = completedIds.includes(step.id);
+
+  const currentCompleted = (): boolean =>
+    store
+      .getState()
+      .data.enrollments.find(
+        (e) => e.userId === session.id && e.programId === programId,
+      )
+      ?.completedStepIds.includes(step.id) ?? false;
+
+  const backBtn = button({
+    variant: "ghost",
+    label: "Atrás",
     onClick: () => {
-      const result = store.completeStep(programId, stepId);
-      if (!result.ok) {
-        showToast(result.error, "error");
+      if (neighbors.previousId) {
+        navigate(`#/app/paso/${programId}/${neighbors.previousId}`);
         return;
       }
-      showToast("Progreso actualizado.", "success");
       navigate(`#/app/aula/${programId}`);
     },
   });
+  if (!neighbors.previousId) {
+    backBtn.disabled = true;
+    backBtn.setAttribute("aria-disabled", "true");
+  }
+
+  const continueBtn = button({
+    variant: "primary",
+    label: neighbors.nextId ? "Continuar" : "Terminar micro-lección",
+    onClick: () => {
+      const allowed = canAdvanceFromStep(step, {
+        alreadyCompleted: currentCompleted(),
+        sessionSatisfied,
+      });
+      if (!allowed) {
+        showToast(continueHint(step), "error");
+        return;
+      }
+      if (neighbors.nextId) {
+        navigate(`#/app/paso/${programId}/${neighbors.nextId}`);
+        return;
+      }
+      showToast("Micro-lección al día. Progreso de misión/programa actualizado.", "success");
+      navigate(`#/app/aula/${programId}`);
+    },
+  });
+
+  const syncContinue = (): void => {
+    const allowed = canAdvanceFromStep(step, {
+      alreadyCompleted: currentCompleted(),
+      sessionSatisfied,
+    });
+    continueBtn.disabled = !allowed;
+    continueBtn.setAttribute("aria-disabled", allowed ? "false" : "true");
+  };
+
+  const markSatisfied = (): void => {
+    sessionSatisfied = true;
+    syncContinue();
+  };
+
+  syncContinue();
 
   root.append(
     shell({
       role: "estudiante",
       activeHref: "#/app/inicio",
       top: topBar({
-        title: stepTypeLabel(step.type),
+        title: microLesson?.title ?? stepTypeLabel(step.type),
         backHref: `#/app/aula/${programId}`,
       }),
       children: [
-        el("h2", { className: "mb-2 text-xl font-bold text-navy" }, [step.title]),
-        el("p", { className: "mb-4 text-on-surface-variant" }, [
-          step.optional
-            ? "Paso opcional — puedes completarlo, pero no es requisito."
-            : `Actividad: ${engineLabel(step.engineId)}`,
+        el("p", { className: "label-caps mb-1" }, [
+          `Paso ${stepIndex + 1} de ${microSteps.length} · ${stepTypeLabel(step.type)}`,
         ]),
-        mountStepEngine(programId, step),
-        complete,
+        el("h2", { className: "mb-2 text-xl font-bold text-navy" }, [step.title]),
+        el("p", { className: "mb-4 text-on-surface-variant" }, [continueHint(step)]),
+        mountStepEngine(programId, step, markSatisfied),
+        el("div", { className: "mt-6 flex flex-wrap gap-3" }, [backBtn, continueBtn]),
       ],
     }),
   );
