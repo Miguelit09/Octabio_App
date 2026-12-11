@@ -34,6 +34,22 @@ describe("seed MVP secundaria (loadAllPrograms)", () => {
     );
     expect(mediaWithSrc.length).toBeGreaterThanOrEqual(1);
 
+    const mediaKinds = new Set(
+      mediaWithSrc.map((s) => s.payload.kind).filter((k) => typeof k === "string"),
+    );
+    expect(mediaKinds.has("image")).toBe(true);
+    expect(mediaKinds.has("pdf")).toBe(true);
+    expect(mediaKinds.has("video")).toBe(true);
+
+    const hasLocalContent = mediaWithSrc.some(
+      (s) => typeof s.payload.src === "string" && s.payload.src.startsWith("/content/"),
+    );
+    const hasHttps = mediaWithSrc.some(
+      (s) => typeof s.payload.src === "string" && s.payload.src.startsWith("https://"),
+    );
+    expect(hasLocalContent).toBe(true);
+    expect(hasHttps).toBe(true);
+
     const quizChallenge = tables.steps.find((s) => s.id === "st-2");
     expect(quizChallenge?.engineId).toBe("quiz");
     expect(quizChallenge?.type).toBe("challenge");

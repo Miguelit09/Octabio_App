@@ -35,6 +35,32 @@
           },
           "conceptIds": ["concept-trayectoria"],
           "order": 2
+        },
+        {
+          "id": "st-media-guia",
+          "title": "Guía de trayectoria (PDF)",
+          "type": "media",
+          "engineId": "media_player",
+          "payload": {
+            "kind": "pdf",
+            "src": "/content/prog-algo-sec/guia-trayectoria.pdf",
+            "caption": "Resumen en PDF local bajo public/content/."
+          },
+          "conceptIds": ["concept-trayectoria"],
+          "order": 3
+        },
+        {
+          "id": "st-media-video",
+          "title": "Clip de impulso (demo HTTPS)",
+          "type": "media",
+          "engineId": "media_player",
+          "payload": {
+            "kind": "video",
+            "src": "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+            "caption": "Vídeo demo por URL HTTPS (CC0). Sustituible por /content/... propio."
+          },
+          "conceptIds": ["concept-trayectoria"],
+          "order": 4
         }
       ]
     },
