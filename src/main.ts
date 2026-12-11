@@ -18,6 +18,8 @@ import {
 import {
   renderAdminCategories,
   renderAdminDashboard,
+  renderAdminMissionForm,
+  renderAdminMissions,
   renderAdminProgramForm,
   renderAdminPrograms,
   renderAdminReports,
@@ -135,6 +137,14 @@ route("/admin/programas", () => {
 route("/admin/programas/nuevo", () => {
   if (!requireAuth(["admin"])) return;
   renderAdminProgramForm(app);
+});
+route("/admin/programas/:programId/misiones/:missionId", (m) => {
+  if (!requireAuth(["admin"])) return;
+  renderAdminMissionForm(app, m.params.programId, m.params.missionId);
+});
+route("/admin/programas/:programId/misiones", (m) => {
+  if (!requireAuth(["admin"])) return;
+  renderAdminMissions(app, m.params.programId);
 });
 route("/admin/programas/:id", (m) => {
   if (!requireAuth(["admin"])) return;

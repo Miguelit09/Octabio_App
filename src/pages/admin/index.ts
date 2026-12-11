@@ -87,7 +87,13 @@ export function renderAdminPrograms(root: HTMLElement): void {
     onClick: () => navigate("#/admin/programas/nuevo"),
   });
 
-  const children: HTMLElement[] = [pageTitle("Lista de programas"), create];
+  const children: HTMLElement[] = [
+    pageTitle(
+      "Lista de programas",
+      "Metadatos de catálogo en el prototipo. El contenido pedagógico (pasos) se versiona en JSON del repo.",
+    ),
+    create,
+  ];
 
   if (programs.length === 0) {
     children.push(
@@ -107,6 +113,10 @@ export function renderAdminPrograms(root: HTMLElement): void {
           subtitle: `${p.level} · ${p.focus} · ${p.active ? "Activo" : "Inactivo"}`,
           actions: [
             actionChip({ label: "Editar", onClick: () => navigate(`#/admin/programas/${p.id}`) }),
+            actionChip({
+              label: "Misiones",
+              onClick: () => navigate(`#/admin/programas/${p.id}/misiones`),
+            }),
             actionChip({
               label: "Estructura",
               onClick: () => navigate(`#/admin/estructura/${p.id}`),
@@ -200,6 +210,10 @@ export function renderAdminProgramForm(root: HTMLElement, programId?: string): v
     navigate("#/admin/programas");
   });
 
+  const note = el("p", { className: "mt-4 text-sm text-on-surface-variant" }, [
+    "Solo metadatos de catálogo. Micro-lecciones y pasos se editan en content/programs (JSON versionado), no en esta UI.",
+  ]);
+
   root.append(
     shell({
       role: "admin",
@@ -208,7 +222,150 @@ export function renderAdminProgramForm(root: HTMLElement, programId?: string): v
         title: existing ? "Editar programa" : "Crear programa",
         backHref: "#/admin/programas",
       }),
-      children: [form],
+      children: [form, note],
+    }),
+  );
+}
+
+export function renderAdminMissions(root: HTMLElement, programId: string): void {
+  clear(root);
+  if (!requireAdmin()) return;
+
+  const { data } = store.getState();
+  const program = data.programs.find((p) => p.id === programId);
+  if (!program) {
+    navigate("#/admin/programas");
+    return;
+  }
+
+  const missions = data.missions
+    .filter((m) => m.programId === programId)
+    .slice()
+    .sort((a, b) => a.order - b.order);
+
+  const children: HTMLElement[] = [
+    pageTitle(
+      `Misiones · ${program.title}`,
+      "Edita título, descripción y orden. Los pasos siguen en JSON del repositorio.",
+    ),
+  ];
+
+  if (missions.length === 0) {
+    children.push(
+      emptyState({
+        title: "Sin misiones",
+        body: "Las misiones llegan del seed/JSON; este admin no crea estructura pedagógica.",
+      }),
+    );
+  } else {
+    const list = el("div", { className: "flex flex-col gap-3" });
+    for (const m of missions) {
+      list.append(
+        listRow({
+          title: m.title,
+          subtitle: `Orden ${m.order} · ${m.description}`,
+          actions: [
+            actionChip({
+              label: "Editar metadatos",
+              onClick: () => navigate(`#/admin/programas/${programId}/misiones/${m.id}`),
+            }),
+          ],
+        }),
+      );
+    }
+    children.push(list);
+  }
+
+  children.push(
+    el("p", { className: "mt-4 text-sm text-on-surface-variant" }, [
+      "No hay editor de pasos ni subida de HTML de lección en el prototipo.",
+    ]),
+  );
+
+  root.append(
+    shell({
+      role: "admin",
+      activeHref: "#/admin/programas",
+      top: topBar({ title: "Misiones del programa", backHref: "#/admin/programas" }),
+      children,
+    }),
+  );
+}
+
+export function renderAdminMissionForm(
+  root: HTMLElement,
+  programId: string,
+  missionId: string,
+): void {
+  clear(root);
+  if (!requireAdmin()) return;
+
+  const { data } = store.getState();
+  const program = data.programs.find((p) => p.id === programId);
+  const mission = data.missions.find((m) => m.id === missionId && m.programId === programId);
+  if (!program || !mission) {
+    navigate(`#/admin/programas/${programId}/misiones`);
+    return;
+  }
+
+  const form = el("form", { className: "flex flex-col gap-4" });
+  form.append(
+    field({ id: "title", label: "Título", value: mission.title }),
+    field({ id: "description", label: "Descripción", value: mission.description }),
+    field({
+      id: "order",
+      label: "Orden en el programa",
+      type: "number",
+      value: String(mission.order),
+    }),
+    button({
+      variant: "primary",
+      type: "submit",
+      label: "Guardar metadatos",
+    }),
+  );
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const title = (form.querySelector("#title") as HTMLInputElement).value.trim();
+    const description = (form.querySelector("#description") as HTMLInputElement).value.trim();
+    const orderRaw = (form.querySelector("#order") as HTMLInputElement).value;
+    const order = Number(orderRaw);
+    if (!title || !description) {
+      showToast("Título y descripción son obligatorios.", "error");
+      return;
+    }
+    if (!Number.isFinite(order) || order < 1) {
+      showToast("El orden debe ser un entero ≥ 1.", "error");
+      return;
+    }
+    const result = store.saveMission({
+      id: mission.id,
+      title,
+      description,
+      order,
+    });
+    if (!result.ok) {
+      showToast(result.error, "error");
+      return;
+    }
+    showToast("Misión actualizada.", "success");
+    navigate(`#/admin/programas/${programId}/misiones`);
+  });
+
+  const note = el("p", { className: "mt-4 text-sm text-on-surface-variant" }, [
+    "Solo metadatos. Micro-lecciones y pasos se versionan en content/programs; no se editan aquí.",
+  ]);
+
+  root.append(
+    shell({
+      role: "admin",
+      activeHref: "#/admin/programas",
+      top: topBar({
+        title: "Editar misión",
+        backHref: `#/admin/programas/${programId}/misiones`,
+      }),
+      children: [form, note],
     }),
   );
 }
@@ -260,13 +417,25 @@ export function renderAdminStructure(root: HTMLElement, programId: string): void
       activeHref: "#/admin/programas",
       top: topBar({ title: "Estructura del programa", backHref: "#/admin/programas" }),
       children: [
-        pageTitle(program.title, "Misiones, micro-lecciones y pasos (solo lectura en v1)."),
+        pageTitle(
+          program.title,
+          "Vista solo lectura: el contenido pedagógico se versiona en JSON (content/programs).",
+        ),
         blocks.length === 0
           ? emptyState({
               title: "Sin estructura",
-              body: "La jerarquía se define en el seed/JSON; no hay editor de pasos en este prototipo.",
+              body: "La jerarquía se define en el seed/JSON; no hay editor de pasos ni subida de HTML en este prototipo.",
             })
           : el("div", { className: "flex flex-col gap-3" }, blocks),
+        el("p", { className: "mt-4 text-sm text-on-surface-variant" }, [
+          "Para cambiar título u orden de misiones usa Metadatos; aquí no se editan pasos individuales.",
+        ]),
+        button({
+          variant: "secondary",
+          label: "Editar metadatos de misiones",
+          className: "mt-3",
+          onClick: () => navigate(`#/admin/programas/${programId}/misiones`),
+        }),
       ],
     }),
   );
